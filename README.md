@@ -43,7 +43,7 @@ bash scripts/lab.sh check         # kiểm tra điều kiện hoàn thành GĐ0,
 | IP nhà/VPN đổi, mất SSH | `make lab-ip` | `bash scripts/lab.sh ip` |
 | SSH | `ssh -F infra/ssh_config cp-01` (hoặc `wk-01`, `wk-02`) | như bên trái |
 
-Tắt lab khi không làm việc: 3 máy chạy liên tục tốn khoảng 0,35 USD/giờ (xem kế hoạch, mục chi phí).
+Tắt lab khi không làm việc: 3 máy chạy liên tục tốn khoảng 0,37 USD/giờ (xem kế hoạch, mục chi phí).
 
 ## Bí mật
 
