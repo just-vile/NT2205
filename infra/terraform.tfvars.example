@@ -1,0 +1,5 @@
+# Sao chép thành terraform.tfvars (bị .gitignore chặn) rồi sửa.
+# Có thể để script tự sinh:  bash scripts/lab.sh tfvars
+admin_cidrs         = ["203.0.113.7/32"]
+ssh_public_key_path = "~/.ssh/nt2205-lab.pub"
+# budget_email      = "you@example.com"   # cần IAM user có quyền budgets:*

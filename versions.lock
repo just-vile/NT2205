@@ -1,0 +1,18 @@
+# Phiên bản đã dùng — cập nhật mỗi khi cài thêm thành phần (bảo đảm tái lập).
+# Định dạng: <thành phần> = <phiên bản>   # <ghi chú>, ghi theo giai đoạn
+
+## GĐ0 — 08/12/2026
+terraform              = 1.9.6            # laptop, windows_386
+terraform-provider-aws = 5.100.0          # khóa trong infra/.terraform.lock.hcl
+aws-cli                = 2.43.4
+openssh-client         = 9.7p1            # Git for Windows
+aws-region             = ap-southeast-2
+ec2-ami                = ami-02929a2256f3ab695   # ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-20261205
+ec2-os                 = Ubuntu 24.04.5 LTS
+instance-cp-01         = c7i-flex.large
+instance-wk-01         = m7i-flex.large
+instance-wk-02         = m7i-flex.large
+
+## GĐ1 — (chưa cài) k3s, helm, knative-serving, kourier, vault, keycloak, postgresql, opa, loki, grafana, prometheus, openssl, softhsm2
+## GĐ2 — (chưa cài) spire (chart spiffe/spire), spiffe-csi-driver, spiffe-helper
+## GĐ3+ — (chưa cài) python 3.12+ và thư viện: fastapi, uvicorn, httpx, spiffe, spiffe-tls, cryptography, pyjwt, hvac, psycopg, http-message-signatures, pytest

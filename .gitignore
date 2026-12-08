@@ -1,0 +1,57 @@
+# ---- Bí mật: KHÔNG BAO GIỜ commit ----
+access-key
+*.key
+*.pem
+*.p12
+*.pfx
+*.csr
+*.srl
+unseal*
+*unseal*
+root-token*
+*.token
+.env
+.env.*
+!.env.example
+*.tfvars
+!*.tfvars.example
+kubeconfig*
+*.kubeconfig
+softhsm*/
+pki/out/
+pki/tokens/
+
+# ---- Terraform: state local, giữ ngoài Git ----
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+.terraform/
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraform.tfstate.lock.info
+
+# ---- Sinh ra khi chạy script ----
+.lab/
+infra/ssh_config
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+*.egg-info/
+
+# ---- Editor / OS ----
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+~$*

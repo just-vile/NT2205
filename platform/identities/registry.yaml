@@ -1,0 +1,54 @@
+# Service registry — nguồn duy nhất cho danh tính mong đợi (chốt GĐ0).
+# Dùng bởi: ClusterSPIFFEID (GĐ2), trustkit kiểm tra exact peer ID (GĐ3), policy OPA (GĐ4), Vault JWT roles (GĐ5).
+version: 1
+trust_domain: nt2205.lab
+
+services:
+  order-svc:
+    spiffe_id: spiffe://nt2205.lab/ns/shop/sa/order-svc
+    namespace: shop
+    service_account: order-svc
+    selectors: ["k8s:ns:shop", "k8s:sa:order-svc"]
+    endpoint: order-svc.shop.svc:8443
+    allowed_callers: [gateway]
+  payment-svc:
+    spiffe_id: spiffe://nt2205.lab/ns/shop/sa/payment-svc
+    namespace: shop
+    service_account: payment-svc
+    runtime: knative
+    selectors: ["k8s:ns:shop", "k8s:sa:payment-svc", "k8s:container-image:IMAGE@sha256:DIGEST_GD3"]
+    endpoint: payment-svc.shop.svc:8443
+    allowed_callers: [order-svc]
+    keys: [payments-kek]
+  report-svc:
+    spiffe_id: spiffe://nt2205.lab/ns/shop/sa/report-svc
+    namespace: shop
+    service_account: report-svc
+    selectors: ["k8s:ns:shop", "k8s:sa:report-svc"]
+    endpoint: report-svc.shop.svc:8443
+    allowed_callers: [gateway]
+    role: negative-control
+  sts:
+    spiffe_id: spiffe://nt2205.lab/ns/security/sa/sts
+    namespace: security
+    service_account: sts
+    selectors: ["k8s:ns:security", "k8s:sa:sts"]
+    endpoint: sts.security.svc:8443
+    allowed_callers: [order-svc]
+    keys: [sts-signing]
+  gateway:
+    spiffe_id: spiffe://nt2205.lab/ns/edge/sa/gateway
+    namespace: edge
+    service_account: gateway
+    selectors: ["k8s:ns:edge", "k8s:sa:gateway"]
+    allowed_callers: []   # nhận lưu lượng từ client bên ngoài (TLS server cert + token Keycloak)
+
+# Namespace không được cấp danh tính (kẻ tấn công trong cụm).
+unregistered_namespaces: [rogue]
+
+credential_profile:
+  x509_svid_ttl: 1h        # xoay vòng ở 1/2 TTL
+  jwt_svid_ttl: 5m
+  spire_ca_ttl: 24h
+  delegation_token_ttl: 2m
+  db_lease_ttl: 15m

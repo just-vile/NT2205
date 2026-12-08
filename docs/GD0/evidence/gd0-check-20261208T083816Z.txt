@@ -1,0 +1,66 @@
+# GĐ0 completion check — 2026-12-08T08:38:16Z
+## 1. Trạng thái EC2 (IMDSv2: HttpTokens=required, hop limit=1)
+---------------------------------------------------------------------------------------------------------------
+|                                              DescribeInstances                                              |
++-------+----------------------+-----------------+----------+-------------+----------------+------------+-----+
+|  cp-01|  i-042f1e4c88067099b |  c7i-flex.large |  running |  10.20.1.10 |  13.210.72.95  |  required  |  1  |
+|  wk-01|  i-0a4c01c629b91e6ff |  m7i-flex.large |  running |  10.20.1.21 |  54.79.7.129   |  required  |  1  |
+|  wk-02|  i-0e22f4e2c09be7595 |  m7i-flex.large |  running |  10.20.1.22 |  54.79.131.105 |  required  |  1  |
++-------+----------------------+-----------------+----------+-------------+----------------+------------+-----+
+
+## 2. Security group lab-nodes
+---------------------------------------------------------------------------------------------------------
+|                                      DescribeSecurityGroupRules                                       |
++-------+------+-----+-----+-----------------------+----------------------------------------------------+
+|  False|  tcp |  22 |  22 |  104.28.205.74/32     |  SSH from admin laptop only                        |
+|  False|  tcp |  22 |  22 |  104.28.205.73/32     |  SSH from admin laptop only                        |
+|  False|  -1  |  -1 |  -1 |  sg-0a03fe645bf45d187 |  All traffic between lab nodes                     |
+|  False|  tcp |  22 |  22 |  104.28.237.74/32     |  SSH from admin laptop only                        |
+|  True |  -1  |  -1 |  -1 |  0.0.0.0/0            |  Outbound for apt, container images, Helm charts   |
+|  False|  tcp |  22 |  22 |  104.28.205.71/32     |  SSH from admin laptop only                        |
++-------+------+-----+-----+-----------------------+----------------------------------------------------+
+IP admin hiện tại: 104.28.205.73/32
+
+## 3. SSH từ laptop (IP admin) vào từng máy
+cp-01: cp-01 role=control-plane Ubuntu 24.04.5 LTS | nguồn SSH 104.28.205.73
+wk-01: wk-01 role=worker-app Ubuntu 24.04.5 LTS | nguồn SSH 10.20.1.10
+wk-02: wk-02 role=worker-security Ubuntu 24.04.5 LTS | nguồn SSH 10.20.1.10
+
+## 4. Thông nhau trong security group (từ cp-01 tới worker, IP riêng)
+wk-01 ICMP OK
+Connection to wk-01 (10.20.1.21) 22 port [tcp/ssh] succeeded!
+wk-02 ICMP OK
+Connection to wk-02 (10.20.1.22) 22 port [tcp/ssh] succeeded!
+-- TCP 6443 và UDP 8472 (cổng k3s/flannel dự kiến): mở listener tạm trên wk-01
+started
+Connection to wk-01 (10.20.1.21) 6443 port [tcp/*] succeeded!
+UDP 8472 cp-01 -> wk-01 OK
+
+## 5. Từ Internet (laptop) tới cổng KHÔNG mở: phải timeout/refused
+cp-01 13.210.72.95:6443 closed/filtered (đúng)
+cp-01 13.210.72.95:8081 closed/filtered (đúng)
+cp-01 13.210.72.95:8200 closed/filtered (đúng)
+cp-01 13.210.72.95:10250 closed/filtered (đúng)
+wk-01 54.79.7.129:6443 closed/filtered (đúng)
+wk-01 54.79.7.129:8081 closed/filtered (đúng)
+wk-01 54.79.7.129:8200 closed/filtered (đúng)
+wk-01 54.79.7.129:10250 closed/filtered (đúng)
+wk-02 54.79.131.105:6443 closed/filtered (đúng)
+wk-02 54.79.131.105:8081 closed/filtered (đúng)
+wk-02 54.79.131.105:8200 closed/filtered (đúng)
+wk-02 54.79.131.105:10250 closed/filtered (đúng)
+
+## 6. IMDSv2 bắt buộc và không có IAM instance profile (trên cp-01)
+IMDSv1 (không token) -> HTTP 401 (mong đợi 401)
+IMDSv2 từ host (1 hop) -> instance-id i-042f1e4c88067099b
+iam/security-credentials -> HTTP 404 (mong đợi 404: không có instance profile)
+(Kiểm tra từ pod — thêm 1 hop — là AT-15, chạy sau khi có k3s ở GĐ1/GĐ6.)
+
+## 7. EBS mã hóa
+-------------------------------------
+|          DescribeVolumes          |
++-------------+------+-----+--------+
+|  wk-01-root |  gp3 |  40 |  True  |
+|  cp-01-root |  gp3 |  30 |  True  |
+|  wk-02-root |  gp3 |  40 |  True  |
++-------------+------+-----+--------+

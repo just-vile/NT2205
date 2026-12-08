@@ -1,0 +1,37 @@
+# lab-down / lab-up cycle test — 2026-12-08T08:46:55Z
+## lab.sh down
+i-0a4c01c629b91e6ff	stopping
+i-042f1e4c88067099b	stopping
+i-0e22f4e2c09be7595	stopping
+---------------------------------------------------------------------------------------------------
+|                                        DescribeInstances                                        |
++-------+----------------------+-----------------+----------+-------------+----+------------+-----+
+|  cp-01|  i-042f1e4c88067099b |  c7i-flex.large |  stopped |  10.20.1.10 |  - |  required  |  1  |
+|  wk-01|  i-0a4c01c629b91e6ff |  m7i-flex.large |  stopped |  10.20.1.21 |  - |  required  |  1  |
+|  wk-02|  i-0e22f4e2c09be7595 |  m7i-flex.large |  stopped |  10.20.1.22 |  - |  required  |  1  |
++-------+----------------------+-----------------+----------+-------------+----+------------+-----+
+
+real	0m40.305s
+user	0m0.136s
+sys	0m0.229s
+
+## lab.sh up
+i-0a4c01c629b91e6ff	pending
+i-042f1e4c88067099b	pending
+i-0e22f4e2c09be7595	pending
+----------------------------------------------------------------------------------------------------------------
+|                                               DescribeInstances                                              |
++-------+----------------------+-----------------+----------+-------------+-----------------+------------+-----+
+|  cp-01|  i-042f1e4c88067099b |  c7i-flex.large |  running |  10.20.1.10 |  13.211.134.120 |  required  |  1  |
+|  wk-01|  i-0a4c01c629b91e6ff |  m7i-flex.large |  running |  10.20.1.21 |  16.176.229.167 |  required  |  1  |
+|  wk-02|  i-0e22f4e2c09be7595 |  m7i-flex.large |  running |  10.20.1.22 |  3.107.200.149  |  required  |  1  |
++-------+----------------------+-----------------+----------+-------------+-----------------+------------+-----+
+Đã ghi /d/MSc/2026-2027_Sem1/Cryptography/project/code/infra/ssh_config  (dùng: ssh -F infra/ssh_config cp-01 | wk-01 | wk-02)
+  cp-01: SSH OK
+  wk-01: SSH OK
+  wk-02: SSH OK
+Nhắc: GĐ1 trở đi Vault ở trạng thái sealed sau mỗi lần bật — chạy make unseal.
+
+real	0m37.604s
+user	0m0.397s
+sys	0m0.337s
