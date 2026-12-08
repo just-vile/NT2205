@@ -71,13 +71,15 @@ ssh_config() {
   local cp_ip; cp_ip="$(public_ip_of cp-01)"
   [[ "$cp_ip" == "None" || -z "$cp_ip" ]] && { echo "cp-01 chưa running"; return 1; }
   mkdir -p "$ROOT/.lab"
+  # Đường dẫn dạng C:/... để cả ssh của Git Bash lẫn ssh.exe của Windows (PowerShell) đọc được.
+  local key kh; key="$(native_path "$SSH_KEY")"; kh="$(native_path "$ROOT/.lab/known_hosts")"
   cat > "$SSH_CFG" <<EOF
 Host cp-01 wk-01 wk-02
   User ubuntu
-  IdentityFile $SSH_KEY
+  IdentityFile "$key"
   IdentitiesOnly yes
   StrictHostKeyChecking accept-new
-  UserKnownHostsFile $ROOT/.lab/known_hosts
+  UserKnownHostsFile "$kh"
   ServerAliveInterval 30
 
 Host cp-01
