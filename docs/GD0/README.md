@@ -6,7 +6,7 @@ Ngày thực hiện: 08/12/2026. Trạng thái: **hoàn thành**, còn 3 việc 
 
 | Sản phẩm (theo kế hoạch) | Vị trí | Trạng thái |
 |---|---|---|
-| Repo khung | Thư mục gốc: `infra/ pki/ services/ policies/ tests/ bench/ docs/ evidence/ platform/ vault/ keycloak/ scripts/`, [README](../../README.md), `.gitignore`, `Makefile`, [versions.lock](../../versions.lock); Git cục bộ (nhánh `main`) | ✅ |
+| Repo khung | Thư mục gốc: `infra/ pki/ services/ policies/ tests/ bench/ docs/ evidence/ platform/ vault/ keycloak/ scripts/`, [README](../../README.md), `.gitignore`, `Makefile`, [versions.lock](../../versions.lock); Git cục bộ (nhánh `master`, chưa có remote) | ✅ |
 | Tài liệu Pha 5 bản EC2 | [05-architecture.md](05-architecture.md) | ✅ |
 | Tài liệu Pha 7 bản EC2 | [07-crypto-design.md](07-crypto-design.md) | ✅ |
 | Chốt SPIFFE ID | [identities.md](identities.md), [platform/identities/registry.yaml](../../platform/identities/registry.yaml) | ✅ |
