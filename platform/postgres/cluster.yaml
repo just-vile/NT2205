@@ -1,0 +1,56 @@
+# PostgreSQL của lab: 1 instance trên wk-02 (namespace data).
+# Secret pg-p0 và pg-keycloak (kubernetes.io/basic-auth) do platform/deploy.sh sinh ngẫu nhiên lần đầu.
+# - shop_p0 / p0_app: CSDL của baseline P0 (credential tĩnh trong biến môi trường — chính là điểm yếu cần so sánh).
+# - keycloak: CSDL của Keycloak.
+# GĐ5 thêm role quản trị cho Vault Database engine (credential động) và CSDL shop của kiến trúc mới.
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pg
+  namespace: data
+spec:
+  instances: 1
+  storage:
+    size: 5Gi
+    storageClass: local-path
+  affinity:
+    nodeSelector:
+      nt2205.lab/role: security
+    tolerations:
+      - {key: nt2205.lab/role, operator: Equal, value: security, effect: NoSchedule}
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {memory: 768Mi}
+  postgresql:
+    parameters:
+      password_encryption: scram-sha-256
+      log_connections: "on"
+    pg_hba:
+      # Chỉ chấp nhận kết nối TLS + SCRAM; kết nối không TLS bị từ chối trước dòng mặc định
+      # "host all all all scram-sha-256" mà CNPG thêm vào cuối.
+      - hostssl all all 10.42.0.0/16 scram-sha-256
+      - hostnossl all all 0.0.0.0/0 reject
+  bootstrap:
+    initdb:
+      database: shop_p0
+      owner: p0_app
+      secret:
+        name: pg-p0
+  managed:
+    roles:
+      - name: keycloak
+        ensure: present
+        login: true
+        passwordSecret:
+          name: pg-keycloak
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: keycloak
+  namespace: data
+spec:
+  name: keycloak
+  owner: keycloak
+  cluster:
+    name: pg

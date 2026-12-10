@@ -1,0 +1,33 @@
+# GĐ1 — tắt/bật lab rồi unseal — 2026-12-08T09:43:06Z
+|                                        DescribeInstances                                        |
++-------+----------------------+-----------------+----------+-------------+----+------------+-----+
+|  cp-01|  i-042f1e4c88067099b |  c7i-flex.large |  stopped |  10.20.1.10 |  - |  required  |  1  |
+|  wk-01|  i-0a4c01c629b91e6ff |  m7i-flex.large |  stopped |  10.20.1.21 |  - |  required  |  1  |
+|  wk-02|  i-0e22f4e2c09be7595 |  m7i-flex.large |  stopped |  10.20.1.22 |  - |  required  |  1  |
++-------+----------------------+-----------------+----------+-------------+----+------------+-----+
+Đã ghi /d/MSc/2026-2027_Sem1/Cryptography/project/code/infra/ssh_config  (dùng: ssh -F infra/ssh_config cp-01 | wk-01 | wk-02)
+  cp-01: SSH OK
+  wk-01: SSH OK
+  wk-02: SSH OK
+Nhắc: GĐ1 trở đi Vault ở trạng thái sealed sau mỗi lần bật — chạy make unseal.
+down+up: 159 s
+## Sau khi bật: node + Vault
+NAME    STATUS   ROLES           AGE   VERSION
+cp-01   Ready    control-plane   17m   v1.37.3+k3s1
+wk-01   Ready    <none>          14m   v1.37.3+k3s1
+wk-02   Ready    <none>          13m   v1.37.3+k3s1
+pod/vault-0 condition met
+command terminated with exit code 2
+Initialized        true
+Sealed             true
+## make unseal
+mảnh 1 → sealed=True progress=1/3
+mảnh 2 → sealed=True progress=2/3
+mảnh 3 → sealed=False progress=0/3
+Sealed          false
+Total Shares    5
+Threshold       3
+Version         2.2.2
+## Pod chưa Running sau 3 phút:
+No resources found
+tổng: 305 s

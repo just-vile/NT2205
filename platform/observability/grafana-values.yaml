@@ -1,0 +1,32 @@
+# grafana/grafana — truy cập bằng SSH tunnel (bash scripts/cluster.sh forward grafana).
+# Mật khẩu admin sinh ngẫu nhiên lúc deploy, chỉ nằm trong Secret grafana-admin.
+admin:
+  existingSecret: grafana-admin
+  userKey: admin-user
+  passwordKey: admin-password
+nodeSelector:
+  nt2205.lab/role: security
+tolerations:
+  - {key: nt2205.lab/role, operator: Equal, value: security, effect: NoSchedule}
+persistence:
+  enabled: true
+  size: 1Gi
+  storageClassName: local-path
+resources:
+  requests: {cpu: 50m, memory: 128Mi}
+  limits: {memory: 512Mi}
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - name: Prometheus
+        type: prometheus
+        uid: prometheus
+        url: http://prometheus-server.observability.svc
+        access: proxy
+        isDefault: true
+      - name: Loki
+        type: loki
+        uid: loki
+        url: http://loki.observability.svc:3100
+        access: proxy

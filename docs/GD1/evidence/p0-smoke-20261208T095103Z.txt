@@ -1,0 +1,33 @@
+# GĐ1 — Baseline P0 smoke test — 2026-12-08T09:51:03Z
+order-svc-76468f7fdd-n6x2d Running ago) 11m
+payment-svc-78945f8d88-485n7 Running ago) 11m
+report-svc-bb5679f9d-lfx5z Running ago) 11m
+
+## 1. Luồng đặt hàng hợp lệ: client → order-svc → payment-svc → PostgreSQL
+POST /orders → HTTP 201 {"order_id":"a4fb73d9-4349-4f0f-8be0-b36af8bdbc5b","status":"paid","payment_id":"00e4c93d-4ffd-492b-91b0-d343a138a04d"}
+GET /orders/a4fb73d9-4349-4f0f-8be0-b36af8bdbc5b → HTTP 200 {"order_id":"a4fb73d9-4349-4f0f-8be0-b36af8bdbc5b","customer":"alice","item":"book","amount":"42.50","status":"paid","payment_id":"00e4c93d-4ffd-492b-91b0-d343a138a04d"}
+GET /report (report-svc) → HTTP 200 {"orders":2,"paid":2,"payments":4,"total_amount":1089.0}
+
+## 2. payment-svc từ chối khi thiếu API key (cơ chế duy nhất của P0)
+order-svc gọi POST /payments không có key → HTTP 401 {"detail":"invalid API key"}
+
+## 3. Điểm yếu W6: report-svc (lẽ ra không có quyền) tạo được payment bằng key dùng chung — so với AT-08
+report-svc POST /payments → HTTP 201 {"payment_id":"f888d95a-edd6-4277-82e7-285fa25e1ed3"}
+
+## 4. Điểm yếu W1/W2: pod rogue cùng cụm (IP trong 10.42.0.0/16) + API key bị lộ
+IP của pod rogue: 10.42.1.26
+-- không có key →   HTTP/1.1 401 Unauthorized
+-- dùng API key dùng chung bị lộ (p0-cmk…) → {"payment_id":"4e14c23c-1b57-438a-b51c-8a453eeb6112"}
+-- đọc lại payment ban đầu (lộ số thẻ plaintext, W5) → {"payment_id":"00e4c93d-4ffd-492b-91b0-d343a138a04d","order_id":"a4fb73d9-4349-4f0f-8be0-b36af8bdbc5b","amount":"42.50","card_number":"4111111111111111","caller_ip":"10.42.1.32"}
+
+## 5. Bảng payments: caller_ip là 'danh tính' duy nhất P0 ghi lại
+    id    | amount |   card_number    | caller_ip  | created_at 
+----------+--------+------------------+------------+------------
+ 4e14c23c |   5.00 | 4000000000000002 | 10.42.1.26 | 09:51:31
+ f888d95a | 999.00 | 4000000000000002 | 10.42.1.24 | 09:51:20
+ 00e4c93d |  42.50 | 4111111111111111 | 10.42.1.32 | 09:51:09
+ 04de02f2 |   5.00 | 4000000000000002 | 10.42.1.20 | 09:42:52
+ 405b74f7 | 999.00 | 4000000000000002 | 10.42.1.19 | 09:42:36
+(5 rows)
+
+Ánh xạ IP → pod (IP không cho biết service nào gọi):

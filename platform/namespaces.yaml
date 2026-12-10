@@ -1,0 +1,74 @@
+# Namespace của lab. Pod Security Admission (PSA):
+# - shop, edge, rogue, p0, security, data, observability: enforce=baseline (cấm hostNetwork/hostPID/
+#   hostPath/privileged; SR-15, chặn pod lấy IMDS qua network namespace của host — AT-15),
+#   warn/audit=restricted để thấy cảnh báo khi workload chưa đạt mức restricted.
+# - Thành phần hệ thống cần đặc quyền (SPIRE Agent, CSI driver ở GĐ2) nằm ở namespace riêng không gắn nhãn này.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shop
+  labels:
+    nt2205.lab/zone: app
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: edge
+  labels:
+    nt2205.lab/zone: edge
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: rogue
+  labels:
+    nt2205.lab/zone: attacker
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: p0
+  labels:
+    nt2205.lab/zone: baseline-p0
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: security
+  labels:
+    nt2205.lab/zone: security
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: data
+  labels:
+    nt2205.lab/zone: security
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: observability
+  labels:
+    nt2205.lab/zone: security
+    pod-security.kubernetes.io/enforce: baseline
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted

@@ -1,7 +1,13 @@
 # Lệnh hằng ngày: lab-up, lab-down, deploy, unseal, test  (kế hoạch, mục "Hạ tầng dưới dạng code")
-# Windows không có make: dùng trực tiếp  bash scripts/lab.sh <lệnh>  hoặc  powershell -File scripts/lab.ps1 <lệnh>
+# Windows: chạy make từ Git Bash (winget install ezwinports.make); không có make thì gọi thẳng các script bên dưới.
 SHELL := bash
 TF    := terraform -chdir=infra
+# Root CA offline cần SoftHSM2: trên Windows chạy trong WSL (Ubuntu), trên Linux chạy trực tiếp.
+ifeq ($(OS),Windows_NT)
+PKI   := MSYS_NO_PATHCONV=1 wsl -d Ubuntu -e bash pki/root-ca.sh
+else
+PKI   := bash pki/root-ca.sh
+endif
 
 .PHONY: help lab-up lab-down lab-status lab-ip ssh-config tfvars gd0-check \
         infra-init infra-plan infra-apply infra-destroy fmt deploy unseal test
@@ -35,9 +41,34 @@ infra-destroy: ## Xóa toàn bộ hạ tầng AWS (chỉ sau buổi bảo vệ, 
 fmt:           ## terraform fmt + validate
 	$(TF) fmt -recursive && $(TF) validate
 
-deploy:        ## (GĐ1) helm install Knative, SPIRE, Vault, Keycloak, PostgreSQL, OPA, Loki/Grafana
-	@echo "Chưa hiện thực — GĐ1"; exit 1
-unseal:        ## (GĐ1) unseal Vault bằng 3/5 mảnh Shamir từ laptop
-	@echo "Chưa hiện thực — GĐ1"; exit 1
+# ---- GĐ1: cụm k3s, thành phần Helm, PKI, baseline P0
+k3s:           ## Cài k3s server (cp-01) + join 2 agent, token lấy qua SSH
+	bash scripts/cluster.sh k3s
+k3s-reset:     ## GỠ k3s trên cả 3 máy (xóa toàn bộ dữ liệu cụm, kể cả Vault)
+	bash scripts/cluster.sh k3s-reset
+p0-image:      ## Build image baseline P0 (docker) và nạp vào containerd của wk-01
+	bash scripts/cluster.sh p0-image
+deploy:        ## helm install Knative, Vault, Keycloak, PostgreSQL, OPA, Loki/Grafana, baseline P0 (values trong platform/)
+	bash scripts/cluster.sh deploy
+verify:        ## Kiểm tra cụm (node, pod, PSA, Knative scale-to-zero, DB TLS), ghi docs/GD1/evidence/
+	bash scripts/cluster.sh verify
+vault-init:    ## vault operator init Shamir 5/3, mảnh mã hóa trên laptop, thu hồi root token
+	bash vault/vault.sh init
+unseal:        ## Unseal Vault bằng 3/5 mảnh Shamir từ laptop (sau mỗi lần lab-up)
+	bash vault/vault.sh unseal
+vault-status:  ## vault status
+	bash vault/vault.sh status
+pki-root:      ## Root CA offline: token SoftHSM2 + khóa P-384 + chứng chỉ Root (laptop)
+	$(PKI) init
+pki-show:      ## Đối tượng trong token SoftHSM2 + chứng chỉ Root
+	$(PKI) show
+pki-intermediate: ## CSR trong Vault → Root ký → nạp chain → openssl verify (ghi bằng chứng)
+	bash vault/vault.sh pki
+pki-verify:    ## openssl verify Root → Intermediate đang dùng trong Vault
+	bash vault/vault.sh verify
+p0-smoke:      ## Luồng đặt hàng baseline P0 + minh họa điểm yếu, ghi bằng chứng
+	bash services/p0/smoke.sh
+rebuild:       ## Xóa cụm rồi dựng lại từ đầu: k3s-reset → k3s → deploy → vault → pki → p0-smoke
+	bash scripts/cluster.sh rebuild
 test:          ## (GĐ3+) pytest + opa test
 	@echo "Chưa hiện thực — GĐ3"; exit 1

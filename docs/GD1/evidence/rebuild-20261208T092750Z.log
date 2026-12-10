@@ -1,0 +1,540 @@
+# GĐ1 — make rebuild (xóa cụm rồi dựng lại) — 2026-12-08T09:27:50Z
+bash scripts/cluster.sh rebuild
+== wk-01: gỡ k3s agent
+done
+== wk-02: gỡ k3s agent
+done
+== cp-01: gỡ k3s server
+done
+== cp-01: k3s server
+[INFO]  Using v1.37.3+k3s1 as release
+[INFO]  Downloading hash https://github.com/k3s-io/k3s/releases/download/v1.37.3%2Bk3s1/sha256sum-amd64.txt
+[INFO]  Downloading binary https://github.com/k3s-io/k3s/releases/download/v1.37.3%2Bk3s1/k3s
+[INFO]  Verifying binary download
+[INFO]  Installing k3s to /usr/local/bin/k3s
+[INFO]  Skipping installation of SELinux RPM
+[INFO]  Creating /usr/local/bin/kubectl symlink to k3s
+[INFO]  Creating /usr/local/bin/crictl symlink to k3s
+[INFO]  Creating /usr/local/bin/ctr symlink to k3s
+[INFO]  Creating killall script /usr/local/bin/k3s-killall.sh
+[INFO]  Creating uninstall script /usr/local/bin/k3s-uninstall.sh
+[INFO]  env: Creating environment file /etc/systemd/system/k3s.service.env
+[INFO]  systemd: Creating service file /etc/systemd/system/k3s.service
+[INFO]  systemd: Enabling k3s unit
+Created symlink /etc/systemd/system/multi-user.target.wants/k3s.service → /etc/systemd/system/k3s.service.
+[INFO]  systemd: Starting k3s
+k3s server v1.37.3+k3s1 ready; helm v4.2.2+gb05881c
+== wk-01: k3s agent (role=app)
+[INFO]  Using v1.37.3+k3s1 as release
+[INFO]  Downloading hash https://github.com/k3s-io/k3s/releases/download/v1.37.3%2Bk3s1/sha256sum-amd64.txt
+[INFO]  Downloading binary https://github.com/k3s-io/k3s/releases/download/v1.37.3%2Bk3s1/k3s
+[INFO]  Verifying binary download
+[INFO]  Installing k3s to /usr/local/bin/k3s
+[INFO]  Skipping installation of SELinux RPM
+[INFO]  Creating /usr/local/bin/kubectl symlink to k3s
+[INFO]  Creating /usr/local/bin/crictl symlink to k3s
+[INFO]  Creating /usr/local/bin/ctr symlink to k3s
+[INFO]  Creating killall script /usr/local/bin/k3s-killall.sh
+[INFO]  Creating uninstall script /usr/local/bin/k3s-agent-uninstall.sh
+[INFO]  env: Creating environment file /etc/systemd/system/k3s-agent.service.env
+[INFO]  systemd: Creating service file /etc/systemd/system/k3s-agent.service
+[INFO]  systemd: Enabling k3s-agent unit
+Created symlink /etc/systemd/system/multi-user.target.wants/k3s-agent.service → /etc/systemd/system/k3s-agent.service.
+[INFO]  systemd: Starting k3s-agent
+k3s agent v1.37.3+k3s1 role=app
+== wk-02: k3s agent (role=security)
+[INFO]  Using v1.37.3+k3s1 as release
+[INFO]  Downloading hash https://github.com/k3s-io/k3s/releases/download/v1.37.3%2Bk3s1/sha256sum-amd64.txt
+[INFO]  Downloading binary https://github.com/k3s-io/k3s/releases/download/v1.37.3%2Bk3s1/k3s
+[INFO]  Verifying binary download
+[INFO]  Installing k3s to /usr/local/bin/k3s
+[INFO]  Skipping installation of SELinux RPM
+[INFO]  Creating /usr/local/bin/kubectl symlink to k3s
+[INFO]  Creating /usr/local/bin/crictl symlink to k3s
+[INFO]  Creating /usr/local/bin/ctr symlink to k3s
+[INFO]  Creating killall script /usr/local/bin/k3s-killall.sh
+[INFO]  Creating uninstall script /usr/local/bin/k3s-agent-uninstall.sh
+[INFO]  env: Creating environment file /etc/systemd/system/k3s-agent.service.env
+[INFO]  systemd: Creating service file /etc/systemd/system/k3s-agent.service
+[INFO]  systemd: Enabling k3s-agent unit
+Created symlink /etc/systemd/system/multi-user.target.wants/k3s-agent.service → /etc/systemd/system/k3s-agent.service.
+[INFO]  systemd: Starting k3s-agent
+k3s agent v1.37.3+k3s1 role=security
+== chờ 3 node Ready
+node/cp-01 condition met
+node/wk-01 condition met
+node/wk-02 condition met
+NAME    STATUS   ROLES           AGE     VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION           CONTAINER-RUNTIME         ROLE
+cp-01   Ready    control-plane   3m49s   v1.37.3+k3s1   10.20.1.10    <none>        Ubuntu 24.04.5 LTS   7.0.0-1021-aws (amd64)   containerd://2.3.7-k3s1   control-plane
+wk-01   Ready    <none>          26s     v1.37.3+k3s1   10.20.1.21    <none>        Ubuntu 24.04.5 LTS   7.0.0-1021-aws (amd64)   containerd://2.3.7-k3s1   app
+wk-02   Ready    <none>          9s      v1.37.3+k3s1   10.20.1.22    <none>        Ubuntu 24.04.5 LTS   7.0.0-1021-aws (amd64)   containerd://2.3.7-k3s1   security
+NODE    TAINTS
+cp-01   CriticalAddonsOnly
+wk-01   <none>
+wk-02   nt2205.lab/role
+== build nt2205/p0-svc:gd1 (docker, laptop)
+sha256:4bb6e472921e3b77c91c68bfb6286ca7d39e7cb8305640d9da04b30fc2fda29f
+image id sha256:4bb6e472921e3b77c91c68bfb6286ca7d39e7cb8305640d9da04b30fc2fda29f
+== nạp vào containerd của wk-01 (qua SSH, không cần registry)
+docker.io/nt2205/p0-svc:gd1
+
+[1m== Helm repo[0m
+
+[1m== Namespaces + Pod Security Admission[0m
+namespace/shop created
+namespace/edge created
+namespace/rogue created
+namespace/p0 created
+namespace/security created
+namespace/data created
+namespace/observability created
+
+[1m== Secret sinh ngẫu nhiên (chỉ tạo nếu chưa có)[0m
+  secret data/pg-p0
+  secret data/pg-keycloak
+  secret security/pg-keycloak
+  secret security/keycloak-admin
+  secret observability/grafana-admin
+  secret p0/p0-env
+
+[1m== CloudNativePG operator (0.29.2)[0m
+Release "cnpg" does not exist. Installing it now.
+NAME: cnpg
+LAST DEPLOYED: Tue Dec  8 09:33:27 2026
+NAMESPACE: cnpg-system
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+NOTES:
+CloudNativePG operator should be installed in namespace "cnpg-system".
+You can now create a PostgreSQL cluster with 3 nodes as follows:
+
+cat <<EOF | kubectl apply -f -
+# Example of PostgreSQL cluster
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: cluster-example
+  
+spec:
+  instances: 3
+  storage:
+    size: 1Gi
+EOF
+
+kubectl get -A cluster
+
+[1m== PostgreSQL (Cluster pg, ns data)[0m
+cluster.postgresql.cnpg.io/pg created
+database.postgresql.cnpg.io/keycloak created
+cluster.postgresql.cnpg.io/pg condition met
+
+[1m== Vault (0.35.0) — sealed sau khi cài; chạy vault/vault.sh init|unseal từ laptop[0m
+Release "vault" does not exist. Installing it now.
+I1208 09:34:24.917486   29866 warnings.go:107] "Warning: would violate PodSecurity \"restricted:latest\": unrestricted capabilities (container \"vault\" must set securityContext.capabilities.drop=[\"ALL\"]), seccompProfile (pod or container \"vault\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")"
+NAME: vault
+LAST DEPLOYED: Tue Dec  8 09:34:24 2026
+NAMESPACE: security
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+NOTES:
+Thank you for installing HashiCorp Vault!
+
+Now that you have deployed Vault, you should look over the docs on using
+Vault with Kubernetes available here:
+
+https://developer.hashicorp.com/vault/docs
+
+
+Your release is named vault. To learn more about the release, try:
+
+  $ helm status vault
+  $ helm get manifest vault
+pod/vault-0 condition met
+
+[1m== Keycloak (7.4.0)[0m
+Release "keycloak" does not exist. Installing it now.
+I1208 09:34:36.574623   30284 warnings.go:107] "Warning: would violate PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"keycloak\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"keycloak\" must set securityContext.capabilities.drop=[\"ALL\"]), seccompProfile (pod or container \"keycloak\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")"
+NAME: keycloak
+LAST DEPLOYED: Tue Dec  8 09:34:36 2026
+NAMESPACE: security
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+NOTES:
+***********************************************************************
+*                                                                     *
+*                Keycloak.X Helm Chart by codecentric AG              *
+*                                                                     *
+***********************************************************************
+
+Keycloak was installed with a Service of type ClusterIP
+
+Create a port-forwarding with the following commands:
+
+export POD_NAME=$(kubectl get pods --namespace security -l "app.kubernetes.io/name=keycloakx,app.kubernetes.io/instance=keycloak" -o name)
+echo "Visit http://127.0.0.1:8080 to use your application"
+kubectl --namespace security port-forward "$POD_NAME" 8080
+
+[1m== OPA + kube-mgmt (11.0.14)[0m
+Release "opa" does not exist. Installing it now.
+I1208 09:35:27.459638   30409 warnings.go:107] "Warning: would violate PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (containers \"initpolicy\", \"opa\", \"mgmt\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (containers \"initpolicy\", \"opa\", \"mgmt\" must set securityContext.capabilities.drop=[\"ALL\"]), runAsNonRoot != true (pod or containers \"initpolicy\", \"opa\", \"mgmt\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or containers \"initpolicy\", \"opa\", \"mgmt\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")"
+NAME: opa
+LAST DEPLOYED: Tue Dec  8 09:35:27 2026
+NAMESPACE: security
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+
+[1m== Loki / Alloy / Prometheus / Grafana[0m
+Release "loki" does not exist. Installing it now.
+I1208 09:35:58.843038   30537 warnings.go:107] "Warning: would violate PodSecurity \"restricted:latest\": seccompProfile (pod or containers \"loki\", \"loki-sc-rules\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")"
+NAME: loki
+LAST DEPLOYED: Tue Dec  8 09:35:58 2026
+NAMESPACE: observability
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+NOTES:
+***********************************************************************
+ Welcome to Grafana Loki
+ Chart version: 7.7.0
+ Chart Name: loki
+ Loki version: 3.6.20
+***********************************************************************
+
+** Please be patient while the chart is being deployed **
+
+Tip:
+
+  Watch the deployment status using the command: kubectl get pods -w --namespace observability
+
+If pods are taking too long to schedule make sure pod affinity can be fulfilled in the current cluster.
+
+***********************************************************************
+Installed components:
+***********************************************************************
+* loki
+
+Loki has been deployed as a single binary.
+This means a single pod is handling reads and writes. You can scale that pod vertically by adding more CPU and memory resources.
+
+
+***********************************************************************
+Sending logs to Loki
+***********************************************************************
+
+You can send logs from inside the cluster using the cluster DNS:
+
+http://loki.observability.svc.cluster.local:3100/loki/api/v1/push
+
+You can test to send data from outside the cluster by port-forwarding the gateway to your local machine:
+
+  kubectl port-forward --namespace observability svc/loki 3100:3100 &
+
+And then using http://127.0.0.1:3100/loki/api/v1/push URL as shown below:
+
+```
+curl -H "Content-Type: application/json" -XPOST -s "http://127.0.0.1:3100/loki/api/v1/push"  \
+--data-raw "{\"streams\": [{\"stream\": {\"job\": \"test\"}, \"values\": [[\"$(date +%s)000000000\", \"fizzbuzz\"]]}]}"
+```
+
+Then verify that Loki did receive the data using the following command:
+
+```
+curl "http://127.0.0.1:3100/loki/api/v1/query_range" --data-urlencode 'query={job="test"}' | jq .data.result
+```
+
+***********************************************************************
+Connecting Grafana to Loki
+***********************************************************************
+
+If Grafana operates within the cluster, you'll set up a new Loki datasource by utilizing the following URL:
+
+http://loki.observability.svc.cluster.local:3100/
+Release "prometheus" does not exist. Installing it now.
+NAME: prometheus
+LAST DEPLOYED: Tue Dec  8 09:36:46 2026
+NAMESPACE: observability
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+NOTES:
+The Prometheus server can be accessed via port 80 on the following DNS name from within your cluster:
+prometheus-server.observability.svc.cluster.local
+
+
+Get the Prometheus server URL by running these commands in the same shell:
+  export POD_NAME=$(kubectl get pods --namespace observability -l "app.kubernetes.io/name=prometheus,app.kubernetes.io/instance=prometheus" -o jsonpath="{.items[0].metadata.name}")
+  kubectl --namespace observability port-forward $POD_NAME 9090
+
+
+
+
+
+For more information on running Prometheus, visit:
+https://prometheus.io/
+Release "grafana" does not exist. Installing it now.
+level=WARN msg="this chart is deprecated"
+I1208 09:37:29.458810   31104 warnings.go:107] "Warning: would violate PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"init-chown-data\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"init-chown-data\" must not include \"CHOWN\" in securityContext.capabilities.add), runAsNonRoot != true (container \"init-chown-data\" must not set securityContext.runAsNonRoot=false), runAsUser=0 (container \"init-chown-data\" must not set runAsUser=0)"
+NAME: grafana
+LAST DEPLOYED: Tue Dec  8 09:37:29 2026
+NAMESPACE: observability
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+NOTES:
+1. Get your 'admin' user password by running:
+
+   kubectl get secret --namespace observability grafana-admin -o jsonpath="{.data.admin-password}" | base64 --decode ; echo
+
+
+2. The Grafana server can be accessed via port 80 on the following DNS name from within your cluster:
+
+   grafana.observability.svc.cluster.local
+
+   Get the Grafana URL to visit by running these commands in the same shell:
+     export POD_NAME=$(kubectl get pods --namespace observability -l "app.kubernetes.io/name=grafana,app.kubernetes.io/instance=grafana" -o jsonpath="{.items[0].metadata.name}")
+     kubectl --namespace observability port-forward $POD_NAME 3000
+
+3. Login with the password from step 1 and the username: admin
+Release "alloy" does not exist. Installing it now.
+I1208 09:37:58.761732   31371 warnings.go:107] "Warning: would violate PodSecurity \"restricted:latest\": allowPrivilegeEscalation != false (container \"alloy\" must set securityContext.allowPrivilegeEscalation=false), unrestricted capabilities (container \"alloy\" must set securityContext.capabilities.drop=[\"ALL\"]), runAsNonRoot != true (pod or container \"alloy\" must set securityContext.runAsNonRoot=true), seccompProfile (pod or container \"alloy\" must set securityContext.seccompProfile.type to \"RuntimeDefault\" or \"Localhost\")"
+NAME: alloy
+LAST DEPLOYED: Tue Dec  8 09:37:58 2026
+NAMESPACE: observability
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+NOTES:
+Welcome to Grafana Alloy!
+
+[1m== Knative Operator (v1.24.0) + Serving 1.24 + Kourier[0m
+Release "knative-operator" does not exist. Installing it now.
+NAME: knative-operator
+LAST DEPLOYED: Tue Dec  8 09:38:30 2026
+NAMESPACE: knative-operator
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+TEST SUITE: None
+namespace/knative-serving created
+knativeserving.operator.knative.dev/knative-serving created
+knativeserving.operator.knative.dev/knative-serving condition met
+
+[1m== Baseline P0 (ns p0): order/payment/report-svc với API key tĩnh + tin theo IP[0m
+deployment.apps/order-svc created
+service/order-svc created
+deployment.apps/payment-svc created
+service/payment-svc created
+deployment.apps/report-svc created
+service/report-svc created
+Waiting for deployment "order-svc" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "order-svc" rollout to finish: 1 old replicas are pending termination...
+Waiting for deployment "order-svc" rollout to finish: 1 old replicas are pending termination...
+deployment "order-svc" successfully rolled out
+deployment "payment-svc" successfully rolled out
+deployment "report-svc" successfully rolled out
+
+[1m== Trạng thái[0m
+NAME            	NAMESPACE       	REVISION	UPDATED                                	STATUS  	CHART                  	APP VERSION
+alloy           	observability   	1       	2026-12-08 09:37:58.505896589 +0000 UTC	deployed	alloy-1.16.0           	v1.22.0    
+cnpg            	cnpg-system     	1       	2026-12-08 09:33:27.240230543 +0000 UTC	deployed	cloudnative-pg-0.29.2  	1.30.2     
+gateway-api-crd 	kube-system     	1       	2026-12-08 09:31:55.994911249 +0000 UTC	deployed	gateway-api-crd-1.7.1  	v1.7.0     
+grafana         	observability   	1       	2026-12-08 09:37:29.113745165 +0000 UTC	deployed	grafana-10.5.15        	12.3.1     
+keycloak        	security        	1       	2026-12-08 09:34:36.353801378 +0000 UTC	deployed	keycloakx-7.4.0        	26.8.1     
+knative-operator	knative-operator	1       	2026-12-08 09:38:30.103509428 +0000 UTC	deployed	knative-operator-1.24.0	           
+loki            	observability   	1       	2026-12-08 09:35:58.454153872 +0000 UTC	deployed	loki-7.7.0             	3.6.20     
+opa             	security        	1       	2026-12-08 09:35:27.072323411 +0000 UTC	deployed	opa-kube-mgmt-11.0.14  	11.0.14    
+prometheus      	observability   	1       	2026-12-08 09:36:46.256173922 +0000 UTC	deployed	prometheus-31.0.2      	v3.16.0    
+vault           	security        	1       	2026-12-08 09:34:24.582992738 +0000 UTC	deployed	vault-0.35.0           	2.2.2      
+NAMESPACE          NAME                                             READY    STATUS     NODE
+kube-system        coredns-b665f9f77-lmvrt                          1/1      Running    cp-01
+kube-system        metrics-server-7ff696777f-m6std                  1/1      Running    cp-01
+kube-system        local-path-provisioner-56c6584955-rbrjw          1/1      Running    cp-01
+kube-system        helm-install-gateway-api-crd-5q268               0/1      Completed  wk-01
+p0                 order-svc-6f7f975dc-xgg58                        0/1      Completed  wk-01
+knative-serving    activator-65745ffbff-pwf4s                       1/1      Running    wk-01
+knative-serving    autoscaler-5fc5bf687c-r8ntm                      1/1      Running    wk-01
+knative-serving    autoscaler-hpa-579b59bf64-4zh7j                  1/1      Running    wk-01
+knative-serving    cleanup-serving-serving-1.24.0-5z8nf             0/1      Completed  wk-01
+knative-serving    controller-58fc4499b4-cn299                      1/1      Running    wk-01
+knative-serving    net-kourier-controller-846df99857-nw6xj          1/1      Running    wk-01
+knative-serving    storage-version-migration-serving-serving-1.24.0-chskw 0/1      Completed  wk-01
+knative-serving    webhook-567dc594d5-k2m2p                         1/1      Running    wk-01
+knative-operator   operator-webhook-dc555cd8c-cmq2k                 1/1      Running    wk-01
+p0                 report-svc-bb5679f9d-lfx5z                       1/1      Running    wk-01
+knative-operator   knative-operator-576bd68d45-hcxpj                1/1      Running    wk-01
+p0                 report-svc-5c84987675-jcrvl                      0/1      Completed  wk-01
+p0                 payment-svc-78945f8d88-485n7                     1/1      Running    wk-01
+p0                 payment-svc-67f9756779-q5pz6                     0/1      Completed  wk-01
+p0                 order-svc-76468f7fdd-n6x2d                       1/1      Running    wk-01
+knative-serving    3scale-kourier-gateway-6dccbf87f7-5zqvh          1/1      Running    wk-01
+observability      prometheus-server-75c98d6674-jhk85               2/2      Running    wk-02
+observability      prometheus-kube-state-metrics-6887c95f8b-wnkxm   1/1      Running    wk-02
+observability      loki-0                                           2/2      Running    wk-02
+observability      grafana-59cf7d6fcc-fd999                         1/1      Running    wk-02
+observability      alloy-6d7b779669-glbsn                           2/2      Running    wk-02
+data               pg-1                                             1/1      Running    wk-02
+cnpg-system        cnpg-cloudnative-pg-7fc8d9cc6b-rfnfh             1/1      Running    wk-02
+security           keycloak-keycloakx-0                             1/1      Running    wk-02
+security           opa-opa-kube-mgmt-7f86d85df9-b9pnd               2/2      Running    wk-02
+security           vault-0                                          0/1      Running    wk-02
+Đã lưu 5 mảnh (ngưỡng 3) mã hóa riêng: /c/Users/ASUS/.nt2205/vault/unseal-{1..5}.enc
+mảnh 1 → sealed=True progress=1/3
+mảnh 2 → sealed=True progress=2/3
+mảnh 3 → sealed=False progress=0/3
+Sealed          false
+Total Shares    5
+Threshold       3
+Version         2.2.2
+Success! Revoked token (if it existed)
+Root token ban đầu đã bị thu hồi.
+Đã thu hồi 0 root token còn sót (accessor khác CEaxHoh9cjwNSfcnnoa9p04J).
+Vault đã unseal.
+== 1. pki_int: bật engine, sinh CSR Intermediate (khóa EC P-256 sinh và giữ trong Vault, type internal)
+ssh: connect to host 16.176.175.26 port 22: Connection timed out
+make: *** [Makefile:72: rebuild] Error 255
+
+real	13m8.411s
+user	0m0.031s
+sys	0m0.000s
+exit=2
+
+# --- tiếp tục sau lỗi SSH tạm thời (timeout tới cp-01), 2026-12-08T09:41:25Z: các bước còn lại của rebuild
+== 1. pki_int: bật engine, sinh CSR Intermediate (khóa EC P-256 sinh và giữ trong Vault, type internal)
+subject=C=VN, O=NT2205 Topic 26, CN=NT2205 Lab Intermediate CA (Vault PKI)
+== 2. Root CA offline (SoftHSM2 trong WSL trên laptop) ký CSR
+Certificate request self-signature verify OK
+Engine "pkcs11" set.
+Certificate request self-signature ok
+subject=C = VN, O = NT2205 Topic 26, CN = NT2205 Lab Intermediate CA (Vault PKI)
+Subject CSR: subject=C = VN, O = NT2205 Topic 26, CN = NT2205 Lab Intermediate CA (Vault PKI)
+Đã ký Intermediate serial 0x3fdfe0cb92008a57cddaf3be99ccdb2f → pki/certs/vault-intermediate.crt
+pki/certs/vault-intermediate.crt: OK
+== 3. Nạp chain đã ký vào Vault (Intermediate + Root), cấu hình URL phát hành/CRL
+Key                 Value
+---                 -----
+existing_issuers    <nil>
+existing_keys       <nil>
+imported_issuers    [c490ae0a-5a53-4550-2093-b98f4a749d19 83578839-5494-bada-05f5-e7489f7fd64d]
+imported_keys       <nil>
+mapping             map[83578839-5494-bada-05f5-e7489f7fd64d: c490ae0a-5a53-4550-2093-b98f4a749d19:01e3008c-e879-fbe2-c837-8e4b936dc816]
+WARNING! The following warnings were returned from Vault:
+
+  * This mount hasn't configured any authority information access (AIA)
+  fields; this may make it harder for systems to find missing certificates
+  in the chain or to validate revocation status of certificates. Consider
+  updating /config/urls or the newly generated issuer with this information.
+
+Key                              Value
+---                              -----
+crl_distribution_points          [http://vault.security.svc:8200/v1/pki_int/crl]
+delta_crl_distribution_points    []
+enable_templating                false
+issuing_certificates             [http://vault.security.svc:8200/v1/pki_int/ca]
+ocsp_servers                     []
+== 4. Kiểm tra name constraints: Vault cấp 2 chứng chỉ thử (URI trong / ngoài nt2205.lab)
+# GĐ1 — chuỗi Root → Intermediate — 2026-12-08T09:42:16Z
+OpenSSL: OpenSSL 3.2.1 30 Jan 2024 (Library: OpenSSL 3.2.1 30 Jan 2024)
+
+## 1. Root CA (offline, SoftHSM2 trên laptop)
+subject=C=VN, O=NT2205 Topic 26, CN=NT2205 Lab Root CA
+issuer=C=VN, O=NT2205 Topic 26, CN=NT2205 Lab Root CA
+serial=5ECDF9B5EDB37B49483D91EFF36828ED
+notBefore=Dec  8 09:03:16 2026 GMT
+notAfter=Dec  5 09:03:16 2036 GMT
+sha256 Fingerprint=A6:64:E0:1A:25:84:0A:7B:3A:A2:31:2E:D7:39:A1:26:5E:B0:60:56:93:64:55:6E:CA:AC:B7:43:AE:A9:2E:C4
+                ASN1 OID: secp384r1
+                Public-Key: (384 bit)
+        Signature Algorithm: ecdsa-with-SHA384
+    Signature Algorithm: ecdsa-with-SHA384
+X509v3 Basic Constraints: critical
+    CA:TRUE
+X509v3 Key Usage: critical
+    Certificate Sign, CRL Sign
+
+## 2. Intermediate đang dùng trong Vault (đọc từ pki_int/cert/ca)
+subject=C=VN, O=NT2205 Topic 26, CN=NT2205 Lab Intermediate CA (Vault PKI)
+issuer=C=VN, O=NT2205 Topic 26, CN=NT2205 Lab Root CA
+serial=3FDFE0CB92008A57CDDAF3BE99CCDB2F
+notBefore=Dec  8 09:41:41 2026 GMT
+notAfter=Dec  8 09:41:41 2027 GMT
+sha256 Fingerprint=EA:1C:40:13:B4:B7:70:1B:25:D9:60:ED:6C:33:8C:CB:B8:CD:22:CA:E5:73:59:3A:F0:4B:89:65:AC:A0:1F:ED
+                ASN1 OID: prime256v1
+                Public-Key: (256 bit)
+        Signature Algorithm: ecdsa-with-SHA384
+    Signature Algorithm: ecdsa-with-SHA384
+X509v3 Basic Constraints: critical
+    CA:TRUE, pathlen:1
+X509v3 Key Usage: critical
+    Certificate Sign, CRL Sign
+X509v3 Subject Key Identifier: 
+    66:A1:1C:11:1F:74:5B:36:9F:69:73:44:DA:33:C6:78:63:15:AC:30
+X509v3 Authority Key Identifier: 
+    77:F9:2B:3C:D0:87:2C:A6:0E:17:06:27:74:12:34:38:67:8F:23:A2
+X509v3 Name Constraints: critical
+    Permitted:
+      URI:nt2205.lab
+Khớp bản Root đã ký trong repo (pki/certs/vault-intermediate.crt): có
+
+## 3. openssl verify Root → Intermediate
+$ openssl verify -x509_strict -CAfile pki/certs/root-ca.crt vault-int-live.crt
+D:/MSc/2026-2027_Sem1/Cryptography/project/code/pki/out/vault-int-live.crt: OK
+
+## 4. Name constraints (permitted;URI:nt2205.lab) — leaf thử do Vault cấp, TTL 5 phút
+-- leaf URI SAN: URI:spiffe://nt2205.lab/ns/test/sa/probe
+$ openssl verify -x509_strict -CAfile root-ca.crt -untrusted vault-int-live.crt probe-nt2205.lab.crt
+D:/MSc/2026-2027_Sem1/Cryptography/project/code/pki/out/probe-nt2205.lab.crt: OK
+-- Vault từ chối cấp cho spiffe://evil.lab: Error writing data to pki_int/issue/gd1-nc-probe: Error making API request.  URL: PUT http://127.0.0.1:8200/v1/pki_int/issue/gd1-nc-probe Code: 500. Errors:  * 1 error occurred: 	* x509: a root or intermediate certificate is not authorized to sign for this name: URI "spiffe://evil.lab/ns/test/sa/pro
+
+## 5. Thử pathlen: Intermediate (pathlen:1) không được ký thêm 2 tầng CA — kiểm ở GĐ2 với CA của SPIRE
+Bằng chứng: /d/MSc/2026-2027_Sem1/Cryptography/project/code/docs/GD1/evidence/pki-chain-20261208T094216Z.txt
+# GĐ1 — Baseline P0 smoke test — 2026-12-08T09:42:18Z
+order-svc-76468f7fdd-n6x2d Running 10.42.1.17 wk-01
+payment-svc-78945f8d88-485n7 Running 10.42.1.18 wk-01
+report-svc-bb5679f9d-lfx5z Running 10.42.1.19 wk-01
+
+## 1. Luồng đặt hàng hợp lệ: client → order-svc → payment-svc → PostgreSQL
+POST /orders → HTTP 201 {"order_id":"61d942b0-d794-4c54-9790-7cd247e30512","status":"paid","payment_id":"6b0bf9ce-dfdd-4cad-931c-28690b062145"}
+GET /orders/61d942b0-d794-4c54-9790-7cd247e30512 → HTTP 200 {"order_id":"61d942b0-d794-4c54-9790-7cd247e30512","customer":"alice","item":"book","amount":"42.50","status":"paid","payment_id":"6b0bf9ce-dfdd-4cad-931c-28690b062145"}
+GET /report (report-svc) → HTTP 200 {"orders":1,"paid":1,"payments":1,"total_amount":42.5}
+
+## 2. payment-svc từ chối khi thiếu API key (cơ chế duy nhất của P0)
+order-svc gọi POST /payments không có key → HTTP 401 {"detail":"invalid API key"}
+
+## 3. Điểm yếu W6: report-svc (lẽ ra không có quyền) tạo được payment bằng key dùng chung — so với AT-08
+report-svc POST /payments → HTTP 201 {"payment_id":"405b74f7-ce56-4223-ad85-5432ad808bac"}
+
+## 4. Điểm yếu W1/W2: pod rogue cùng cụm (IP trong 10.42.0.0/16) + API key bị lộ
+IP của pod rogue: 10.42.1.20
+-- không có key →   HTTP/1.1 401 Unauthorized
+-- dùng API key dùng chung bị lộ (p0-cmk…) → {"payment_id":"04de02f2-e546-4a44-a3cf-31e451edeaa0"}
+-- đọc lại payment ban đầu (lộ số thẻ plaintext, W5) → {"payment_id":"6b0bf9ce-dfdd-4cad-931c-28690b062145","order_id":"61d942b0-d794-4c54-9790-7cd247e30512","amount":"42.50","card_number":"4111111111111111","caller_ip":"10.42.1.17"}
+
+## 5. Bảng payments: caller_ip là 'danh tính' duy nhất P0 ghi lại
+    id    | amount |   card_number    | caller_ip  | created_at 
+----------+--------+------------------+------------+------------
+ 04de02f2 |   5.00 | 4000000000000002 | 10.42.1.20 | 09:42:52
+ 405b74f7 | 999.00 | 4000000000000002 | 10.42.1.19 | 09:42:36
+ 6b0bf9ce |  42.50 | 4111111111111111 | 10.42.1.17 | 09:42:24
+(3 rows)
+
+Ánh xạ IP → pod (IP không cho biết service nào gọi):
+  10.42.1.17 p0/order-svc-76468f7fdd-n6x2d
+  10.42.1.18 p0/payment-svc-78945f8d88-485n7
+  10.42.1.19 p0/report-svc-bb5679f9d-lfx5z
+  10.42.1.20 rogue/attacker
+Bằng chứng: /d/MSc/2026-2027_Sem1/Cryptography/project/code/docs/GD1/evidence/p0-smoke-20261208T094218Z.txt
+
+real	1m33.909s
+user	0m4.114s
+sys	0m3.018s
+exit=0

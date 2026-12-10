@@ -13,6 +13,27 @@ instance-cp-01         = c7i-flex.large
 instance-wk-01         = m7i-flex.large
 instance-wk-02         = m7i-flex.large
 
-## GĐ1 — (chưa cài) k3s, helm, knative-serving, kourier, vault, keycloak, postgresql, opa, loki, grafana, prometheus, openssl, softhsm2
+## GĐ1 — 08/12/2026
+k3s                    = v1.37.3+k3s1     # infra/cloud-init/k3s.env; containerd 2.3.7-k3s1; flannel VXLAN
+helm-cp-01             = v4.2.2           # cài trên cp-01 (kiểm sha256), make deploy chạy ở đó
+helm-laptop            = v4.2.2
+gnu-make-laptop        = 4.4.1            # winget ezwinports.make
+chart-vault            = 0.35.0           # hashicorp/vault, Vault 2.2.2
+chart-cloudnative-pg   = 0.29.2           # operator 1.30.2 (thay chart Bitnami PostgreSQL)
+chart-keycloakx        = 7.4.0            # codecentric/keycloakx, Keycloak 26.8.1
+chart-opa-kube-mgmt    = 11.0.14          # OPA 1.19.0
+chart-knative-operator = v1.24.0          # Knative Serving 1.24 + Kourier
+chart-loki             = 7.7.0            # Loki 3.6.20, SingleBinary
+chart-alloy            = 1.16.0           # Alloy v1.22.0 (thay Promtail đã EOL)
+chart-grafana          = 10.5.15          # Grafana 12.3.1
+chart-prometheus       = 31.0.2           # Prometheus v3.16.0
+openssl-root-ca        = 3.0.2            # WSL Ubuntu 22.04.5 trên laptop
+softhsm2               = 2.6.1            # WSL, token nt2205-root
+opensc-pkcs11-tool     = 0.22.0
+libp11-engine          = 0.4.11           # libengine-pkcs11-openssl (Ubuntu 22.04 chưa có pkcs11-provider)
+openssl-laptop         = 3.2.1            # Git for Windows: openssl verify, mã hóa mảnh unseal
+docker-laptop          = 29.3.1           # build image baseline P0
+p0-python              = 3.12.16          # python:3.12-slim, OpenSSL 3.5.9
+p0-libs                = fastapi 0.165.2, uvicorn 0.56.0, httpx 0.29.0, psycopg[binary] 3.3.9, pydantic 2.14.4
 ## GĐ2 — (chưa cài) spire (chart spiffe/spire), spiffe-csi-driver, spiffe-helper
 ## GĐ3+ — (chưa cài) python 3.12+ và thư viện: fastapi, uvicorn, httpx, spiffe, spiffe-tls, cryptography, pyjwt, hvac, psycopg, http-message-signatures, pytest

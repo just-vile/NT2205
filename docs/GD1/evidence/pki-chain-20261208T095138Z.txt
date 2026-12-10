@@ -1,0 +1,56 @@
+# GĐ1 — chuỗi Root → Intermediate — 2026-12-08T09:51:38Z
+OpenSSL: OpenSSL 3.2.1 30 Jan 2024 (Library: OpenSSL 3.2.1 30 Jan 2024)
+
+## 1. Root CA (offline, SoftHSM2 trên laptop)
+subject=C=VN, O=NT2205 Topic 26, CN=NT2205 Lab Root CA
+issuer=C=VN, O=NT2205 Topic 26, CN=NT2205 Lab Root CA
+serial=5ECDF9B5EDB37B49483D91EFF36828ED
+notBefore=Dec  8 09:03:16 2026 GMT
+notAfter=Dec  5 09:03:16 2036 GMT
+sha256 Fingerprint=A6:64:E0:1A:25:84:0A:7B:3A:A2:31:2E:D7:39:A1:26:5E:B0:60:56:93:64:55:6E:CA:AC:B7:43:AE:A9:2E:C4
+                ASN1 OID: secp384r1
+                Public-Key: (384 bit)
+        Signature Algorithm: ecdsa-with-SHA384
+    Signature Algorithm: ecdsa-with-SHA384
+X509v3 Basic Constraints: critical
+    CA:TRUE
+X509v3 Key Usage: critical
+    Certificate Sign, CRL Sign
+
+## 2. Intermediate đang dùng trong Vault (đọc từ pki_int/cert/ca)
+subject=C=VN, O=NT2205 Topic 26, CN=NT2205 Lab Intermediate CA (Vault PKI)
+issuer=C=VN, O=NT2205 Topic 26, CN=NT2205 Lab Root CA
+serial=3FDFE0CB92008A57CDDAF3BE99CCDB2F
+notBefore=Dec  8 09:41:41 2026 GMT
+notAfter=Dec  8 09:41:41 2027 GMT
+sha256 Fingerprint=EA:1C:40:13:B4:B7:70:1B:25:D9:60:ED:6C:33:8C:CB:B8:CD:22:CA:E5:73:59:3A:F0:4B:89:65:AC:A0:1F:ED
+                ASN1 OID: prime256v1
+                Public-Key: (256 bit)
+        Signature Algorithm: ecdsa-with-SHA384
+    Signature Algorithm: ecdsa-with-SHA384
+X509v3 Basic Constraints: critical
+    CA:TRUE, pathlen:1
+X509v3 Key Usage: critical
+    Certificate Sign, CRL Sign
+X509v3 Subject Key Identifier: 
+    66:A1:1C:11:1F:74:5B:36:9F:69:73:44:DA:33:C6:78:63:15:AC:30
+X509v3 Authority Key Identifier: 
+    77:F9:2B:3C:D0:87:2C:A6:0E:17:06:27:74:12:34:38:67:8F:23:A2
+X509v3 Name Constraints: critical
+    Permitted:
+      URI:nt2205.lab
+Khớp bản Root đã ký trong repo (pki/certs/vault-intermediate.crt): có
+
+## 3. openssl verify Root → Intermediate
+$ openssl verify -x509_strict -CAfile pki/certs/root-ca.crt vault-int-live.crt
+D:/MSc/2026-2027_Sem1/Cryptography/project/code/pki/out/vault-int-live.crt: OK
+
+## 4. Name constraints (permitted;URI:nt2205.lab) — leaf thử do Vault cấp, TTL 5 phút
+-- leaf URI SAN: URI:spiffe://nt2205.lab/ns/test/sa/probe
+$ openssl verify -x509_strict -CAfile root-ca.crt -untrusted vault-int-live.crt probe-nt2205.lab.crt
+
+error 10 at 0 depth lookup: certificate has expired
+error D:/MSc/2026-2027_Sem1/Cryptography/project/code/pki/out/probe-nt2205.lab.crt: verification failed
+-- Vault từ chối cấp cho spiffe://evil.lab: Error writing data to pki_int/issue/gd1-nc-probe: Error making API request.  URL: PUT http://127.0.0.1:8200/v1/pki_int/issue/gd1-nc-probe Code: 500. Errors:  * 1 error occurred: 	* x509: a root or intermediate certificate is not authorized to sign for this name: URI "spiffe://evil.lab/ns/test/sa/pro
+
+## 5. Thử pathlen: Intermediate (pathlen:1) không được ký thêm 2 tầng CA — kiểm ở GĐ2 với CA của SPIRE

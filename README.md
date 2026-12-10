@@ -33,6 +33,24 @@ bash scripts/lab.sh ssh-config    # sinh infra/ssh_config (cp-01 là jump host)
 bash scripts/lab.sh check         # kiểm tra điều kiện hoàn thành GĐ0, ghi docs/GD0/evidence/
 ```
 
+## Dựng cụm và PKI (GĐ1)
+
+Thêm yêu cầu trên laptop: Docker (build image baseline), WSL Ubuntu với `softhsm2 opensc libengine-pkcs11-openssl` (Root CA), GNU make (`winget install ezwinports.make`, chạy từ Git Bash).
+
+```bash
+make pki-root           # Root CA offline: token SoftHSM2 + khóa P-384 + chứng chỉ Root (một lần)
+make k3s                # k3s server trên cp-01, 2 agent join bằng token lấy qua SSH
+make p0-image           # build image baseline P0, nạp vào containerd của wk-01
+make deploy             # helm install toàn bộ thành phần (platform/)
+make vault-init         # Shamir 5/3, mảnh mã hóa trên laptop, thu hồi root token
+make pki-intermediate   # CSR trong Vault → Root ký → chain → openssl verify
+make p0-smoke           # luồng đặt hàng baseline P0
+make verify             # kiểm tra cụm, ghi docs/GD1/evidence/
+make rebuild            # xóa cụm và dựng lại toàn bộ các bước trên (trừ pki-root)
+```
+
+Báo cáo GĐ1: [docs/GD1/README.md](docs/GD1/README.md).
+
 ## Lệnh hằng ngày
 
 | Việc | Có make | Không có make (Windows) |
@@ -42,6 +60,9 @@ bash scripts/lab.sh check         # kiểm tra điều kiện hoàn thành GĐ0,
 | Trạng thái | `make lab-status` | `bash scripts/lab.sh status` |
 | IP nhà/VPN đổi, mất SSH | `make lab-ip` | `bash scripts/lab.sh ip` |
 | SSH | `ssh -F infra/ssh_config cp-01` (hoặc `wk-01`, `wk-02`) | như bên trái |
+| Unseal Vault sau khi bật | `make unseal` | `bash vault/vault.sh unseal` |
+| kubectl | — | `bash scripts/cluster.sh kubectl get pods -A` |
+| Grafana / Keycloak / Vault UI | — | `bash scripts/cluster.sh forward grafana` (hoặc `keycloak`, `vault`, `prometheus`) |
 
 Tắt lab khi không làm việc: 3 máy chạy liên tục tốn khoảng 0,37 USD/giờ (xem kế hoạch, mục chi phí).
 

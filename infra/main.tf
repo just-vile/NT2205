@@ -180,10 +180,19 @@ resource "aws_instance" "node" {
     tags                  = { Name = "${each.key}-root" }
   }
 
-  user_data = templatefile("${path.module}/cloud-init/base.sh", {
-    hostname = each.key
-    role     = each.value.role
-  })
+  # GĐ0 base.sh + GĐ1 cài k3s (server trên cp-01; agent trên worker chỉ ghi cấu hình,
+  # join bằng token lấy qua SSH: scripts/lab.sh k3s). Chỉ có hiệu lực với máy tạo mới
+  # vì user_data nằm trong ignore_changes; máy đang chạy dùng cùng script qua SSH.
+  user_data = <<-EOT
+    ${templatefile("${path.module}/cloud-init/base.sh", { hostname = each.key, role = each.value.role })}
+    # ---- GĐ1: k3s
+    set -a
+    ${file("${path.module}/cloud-init/k3s.env")}
+    NODE_IP=${each.value.private_ip}
+    NODE_ROLE=${replace(each.value.role, "worker-", "")}
+    set +a
+    ${file("${path.module}/cloud-init/${each.value.role == "control-plane" ? "k3s-server.sh" : "k3s-agent.sh"}")}
+  EOT
 
   tags = {
     Name = each.key

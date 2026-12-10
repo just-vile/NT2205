@@ -1,0 +1,40 @@
+# codecentric/keycloakx — Keycloak 26.x (image chính thức quay.io/keycloak/keycloak), CSDL PostgreSQL.
+# Realm nt2205 nạp ở GĐ4 (keycloak/realm-nt2205.json, --import-realm).
+# Mật khẩu admin bootstrap sinh ngẫu nhiên lúc deploy, chỉ nằm trong Secret keycloak-admin.
+image:
+  tag: "26.8.1"
+command:
+  - "/opt/keycloak/bin/kc.sh"
+  - "start"
+  - "--http-port=8080"
+  - "--hostname-strict=false"
+http:
+  relativePath: "/"
+  managementRelativePath: "/"
+database:
+  vendor: postgres
+  hostname: pg-rw.data.svc
+  port: 5432
+  database: keycloak
+  username: keycloak
+  existingSecret: pg-keycloak
+  existingSecretKey: password
+extraEnv: |
+  - name: KC_DB_URL_PROPERTIES
+    value: "?sslmode=require"
+  - name: KC_BOOTSTRAP_ADMIN_USERNAME
+    valueFrom: {secretKeyRef: {name: keycloak-admin, key: username}}
+  - name: KC_BOOTSTRAP_ADMIN_PASSWORD
+    valueFrom: {secretKeyRef: {name: keycloak-admin, key: password}}
+  - name: JAVA_OPTS_KC_HEAP
+    value: "-XX:MaxRAMPercentage=65 -XX:InitialRAMPercentage=25"
+nodeSelector:
+  nt2205.lab/role: security
+tolerations:
+  - {key: nt2205.lab/role, operator: Equal, value: security, effect: NoSchedule}
+affinity: ""
+resources:
+  requests: {cpu: 200m, memory: 768Mi}
+  limits: {memory: 1536Mi}
+dbchecker:
+  enabled: false

@@ -1,0 +1,20 @@
+# Service Knative mẫu để kiểm tra Serving + Kourier + scale-to-zero (platform/verify.sh). Xóa sau khi kiểm.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kn-smoke
+  labels:
+    pod-security.kubernetes.io/enforce: baseline
+---
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: hello
+  namespace: kn-smoke
+spec:
+  template:
+    spec:
+      containers:
+        - image: ghcr.io/knative/helloworld-go:latest
+          env:
+            - {name: TARGET, value: "nt2205 GD1"}

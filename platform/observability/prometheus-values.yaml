@@ -1,0 +1,24 @@
+# prometheus-community/prometheus — chỉ server + kube-state-metrics, trên wk-02.
+# Không node-exporter (cần hostNetwork/hostPID, trái PSA baseline); metric container lấy từ kubelet/cAdvisor qua API.
+alertmanager: {enabled: false}
+prometheus-pushgateway: {enabled: false}
+prometheus-node-exporter: {enabled: false}
+kube-state-metrics:
+  enabled: true
+  nodeSelector:
+    nt2205.lab/role: security
+  tolerations:
+    - {key: nt2205.lab/role, operator: Equal, value: security, effect: NoSchedule}
+server:
+  retention: 7d
+  nodeSelector:
+    nt2205.lab/role: security
+  tolerations:
+    - {key: nt2205.lab/role, operator: Equal, value: security, effect: NoSchedule}
+  persistentVolume:
+    enabled: true
+    size: 5Gi
+    storageClass: local-path
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}
+    limits: {memory: 1Gi}

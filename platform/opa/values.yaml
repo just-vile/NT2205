@@ -1,0 +1,18 @@
+# opa/opa-kube-mgmt — OPA (PDP) + sidecar kube-mgmt nạp policy từ ConfigMap có nhãn
+# openpolicyagent.org/policy=rego trong namespace security. Policy Rego viết ở GĐ4 (policies/).
+# authz bật (mặc định của chart): API ghi policy/data của OPA chỉ nhận token của kube-mgmt,
+# nên pod khác trong cụm (kể cả rogue) không sửa được policy.
+image:
+  tag: "1.19.0"
+useHttps: true
+authz:
+  enabled: true
+mgmt:
+  namespaces: [security]
+nodeSelector:
+  nt2205.lab/role: security
+tolerations:
+  - {key: nt2205.lab/role, operator: Equal, value: security, effect: NoSchedule}
+resources:
+  requests: {cpu: 50m, memory: 64Mi}
+  limits: {memory: 256Mi}

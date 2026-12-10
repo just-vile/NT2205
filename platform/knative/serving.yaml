@@ -1,0 +1,26 @@
+# Knative Serving + Kourier. Kourier chỉ là Service ClusterIP: không có endpoint công khai,
+# truy cập từ laptop bằng SSH tunnel. Domain: <service>.<namespace>.example (vd payment-svc.shop.example).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: knative-serving
+---
+apiVersion: operator.knative.dev/v1beta1
+kind: KnativeServing
+metadata:
+  name: knative-serving
+  namespace: knative-serving
+spec:
+  version: "${KNATIVE_SERVING_VERSION}"
+  ingress:
+    kourier:
+      enabled: true
+      service-type: ClusterIP
+  config:
+    network:
+      ingress-class: kourier.ingress.networking.knative.dev
+    domain:
+      example: ""
+    autoscaler:
+      # Scale-to-zero sau 30 s không có request: đo cold start + cấp SVID (Track B, GĐ2/GĐ6).
+      scale-to-zero-grace-period: 30s
