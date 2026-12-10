@@ -28,8 +28,9 @@ spec:
     - "k8s:sa:order-svc"
 ---
 # payment-svc chạy trên Knative. Thêm selector image: SVID chỉ cấp cho container chạy đúng image (digest).
-# GĐ2: digest của image identity probe (services/svid-probe), nạp thẳng vào containerd của worker.
-# GĐ3: thay bằng digest image payment-svc trên GHCR, manifest ghim theo digest (AT-02).
+# GĐ2: image ID của identity probe (services/svid-probe), nạp thẳng vào containerd của worker.
+# GĐ3: digest manifest của image payment-svc (`<repo>@sha256:<digest>` = containerStatuses.imageID), cùng
+# digest với `image:` trong services/k8s/gd3.yaml; scripts/gd3.sh images cập nhật cả hai từ services/images.lock.
 apiVersion: spire.spiffe.io/v1alpha1
 kind: ClusterSPIFFEID
 metadata:
@@ -46,7 +47,7 @@ spec:
   workloadSelectorTemplates:
     - "k8s:ns:shop"
     - "k8s:sa:payment-svc"
-    - "k8s:container-image:sha256:fc457ee346ed03c4842150331f8a49b31aad139a83f84c919b879d1cacb25b08"   # = imageID trong containerStatuses (svid-probe:gd2)
+    - "k8s:container-image:ghcr.io/just-vile/nt2205-payment-svc@sha256:80e76a9ac50653fe6f12119d846b7f0a16ccb9d069e9b77a7935bb9e58b4370f"   # = containerStatuses.imageID
 ---
 apiVersion: spire.spiffe.io/v1alpha1
 kind: ClusterSPIFFEID

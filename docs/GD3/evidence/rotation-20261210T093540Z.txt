@@ -1,0 +1,33 @@
+# GĐ3 — tự nạp lại SVID khi xoay vòng (không khởi động lại tiến trình) — 2026-12-10T09:36:01Z
+POD                                            START                  RESTARTS
+order-svc-6697bd77b5-tzvff                     2026-12-10T09:06:33Z   0
+payment-svc-00005-deployment-58657f49b-hfmf7   2026-12-10T09:35:49Z   0,0
+report-svc-58f67986cd-wh86k                    2026-12-10T09:06:33Z   0
+POD                        START                  RESTARTS
+gateway-78fdfc8847-7z5sl   2026-12-10T09:06:34Z   0
+
+gateway / gateway-78fdfc8847-7z5sl: SVID đầu d66b837c535b7bdce43cf15536de1b5d lúc 2026-12-10T09:06:39.957Z; 1 lần xoay, 1 lần nạp lại SSLContext server
+  2026-12-10T09:34:35.964Z svid_rotated  d66b837c535b7bdce43cf15536de1b5d → 3c8a14f21edb52b71d6b53f7f848289f  (46.7% TTL)
+  2026-12-10T09:34:35.966Z tls_context_reloaded  server cert d66b837c535b7bdce43cf15536de1b5d → 3c8a14f21edb52b71d6b53f7f848289f (generation 2)
+
+order-svc / order-svc-6697bd77b5-tzvff: SVID đầu 2f029afaccc1c9b37cb8c69808d7deda lúc 2026-12-10T09:06:39.788Z; 1 lần xoay, 1 lần nạp lại SSLContext server
+  2026-12-10T09:35:06.009Z svid_rotated  2f029afaccc1c9b37cb8c69808d7deda → c8da4a41373e7f2599131f8e3469eab2  (47.6% TTL)
+  2026-12-10T09:35:06.010Z tls_context_reloaded  server cert 2f029afaccc1c9b37cb8c69808d7deda → c8da4a41373e7f2599131f8e3469eab2 (generation 2)
+
+payment-svc / payment-svc-00005-deployment-58657f49b-hfmf7: SVID đầu 70845b571b780f546d8794616e7298fd lúc 2026-12-10T09:35:51.973Z; 0 lần xoay, 0 lần nạp lại SSLContext server
+
+report-svc / report-svc-58f67986cd-wh86k: SVID đầu ec88b01e667ce3a7cd4bf0fcfbefab77 lúc 2026-12-10T09:06:39.754Z; 1 lần xoay, 1 lần nạp lại SSLContext server
+  2026-12-10T09:34:25.350Z svid_rotated  ec88b01e667ce3a7cd4bf0fcfbefab77 → d63d3ebf9f5cf33fec4bbd98e43134e6  (46.4% TTL)
+  2026-12-10T09:34:25.352Z tls_context_reloaded  server cert ec88b01e667ce3a7cd4bf0fcfbefab77 → d63d3ebf9f5cf33fec4bbd98e43134e6 (generation 2)
+
+Serial peer quan sát được ở phía bên kia (không có restart ở giữa):
+  2026-12-10T09:06:55.701Z order-svc gọi payment-direct: server spiffe://nt2205.lab/ns/shop/sa/payment-svc serial 368ef2d46adcdde3750c702736299761, order-svc dùng serial 2f029afaccc1c9b37cb8c69808d7deda
+  2026-12-10T09:06:56.653Z order-svc gọi payment-via-gateway: server spiffe://nt2205.lab/ns/edge/sa/gateway serial d66b837c535b7bdce43cf15536de1b5d, order-svc dùng serial 2f029afaccc1c9b37cb8c69808d7deda
+  2026-12-10T09:07:19.722Z order-svc gọi payment-direct: server spiffe://nt2205.lab/ns/shop/sa/payment-svc serial 368ef2d46adcdde3750c702736299761, order-svc dùng serial 2f029afaccc1c9b37cb8c69808d7deda
+  2026-12-10T09:07:20.594Z order-svc gọi payment-via-gateway: server spiffe://nt2205.lab/ns/edge/sa/gateway serial d66b837c535b7bdce43cf15536de1b5d, order-svc dùng serial 2f029afaccc1c9b37cb8c69808d7deda
+  2026-12-10T09:16:21.630Z order-svc gọi payment-direct: server spiffe://nt2205.lab/ns/shop/sa/payment-svc serial ca13cab27e6eca9434325748c4d3db18, order-svc dùng serial 2f029afaccc1c9b37cb8c69808d7deda
+  2026-12-10T09:35:56.187Z order-svc gọi payment-direct: server spiffe://nt2205.lab/ns/shop/sa/payment-svc serial 70845b571b780f546d8794616e7298fd, order-svc dùng serial c8da4a41373e7f2599131f8e3469eab2
+  2026-12-10T09:35:57.022Z order-svc gọi payment-via-gateway: server spiffe://nt2205.lab/ns/edge/sa/gateway serial 3c8a14f21edb52b71d6b53f7f848289f, order-svc dùng serial c8da4a41373e7f2599131f8e3469eab2
+  2026-12-10T09:35:56.184Z payment-svc thấy order-svc trình serial c8da4a41373e7f2599131f8e3469eab2 (authn mtls+httpsig)
+
+Luồng mới (C-01) lúc kiểm: gateway thấy order-svc serial c8da4a41373e7f2599131f8e3469eab2; HTTP 201

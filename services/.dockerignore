@@ -1,0 +1,7 @@
+**/__pycache__
+**/*.pyc
+**/.pytest_cache
+p0/
+svid-probe/
+k8s/
+*.md

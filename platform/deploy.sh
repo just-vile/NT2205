@@ -5,7 +5,8 @@
 #   bash platform/deploy.sh                 # tất cả, theo thứ tự
 #   bash platform/deploy.sh vault keycloak  # chỉ một số thành phần
 #
-# Thành phần: namespaces secrets cnpg postgres vault keycloak opa observability knative p0 spire probes
+# Thành phần: namespaces secrets cnpg postgres vault keycloak opa observability knative p0 spire probes services
+#             (identities: chỉ áp lại ClusterSPIFFEID; services: GĐ3, cần image đã nạp — scripts/gd3.sh images)
 # (spire cần Vault đã unseal + pki_int + vault.sh tls/spire; khi dựng mới, rebuild gọi spire sau bước PKI)
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -127,9 +128,38 @@ c_spire() {
   kubectl get clusterspiffeids -o custom-columns='NAME:.metadata.name,CLASS:.spec.className,ID:.spec.spiffeIDTemplate'
 }
 
+c_identities() {
+  log "ClusterSPIFFEID (platform/identities) — selector image payment-svc ghim digest"
+  retry kubectl apply -f "$HERE/identities/cluster-spiffe-ids.yaml"
+  kubectl get clusterspiffeids -o custom-columns='NAME:.metadata.name,ID:.spec.spiffeIDTemplate,SELECTORS:.spec.workloadSelectorTemplates'
+}
+
 c_probes() {
-  log "Identity probe (GĐ2): 5 service nhận SVID qua SPIFFE CSI (shop, security, edge) + payment-svc trên Knative"
-  kubectl apply -f "$REPO/services/svid-probe/k8s/"
+  # Từ GĐ3 chỉ còn probe của sts (service thật ở GĐ4); order/payment/report-svc, gateway: c_services.
+  log "Identity probe (GĐ2) — chỉ sts"
+  python3 - "$REPO/services/svid-probe/k8s/probes.yaml" <<'PY' | kubectl apply -f -
+import sys
+docs = open(sys.argv[1], encoding="utf-8").read().split("\n---\n")
+print("\n---\n".join(d for d in docs if "namespace: security" in d))
+PY
+}
+
+c_services() {
+  log "GĐ3 services: order-svc, report-svc, gateway (Deployment), payment-svc (Knative) — image ghim digest"
+  # Registry (danh tính mong đợi, allowed_callers, route) cho trustkit; service đọc lúc khởi động.
+  for ns in shop edge; do
+    kubectl -n "$ns" create configmap nt2205-registry --from-file=registry.yaml="$HERE/identities/registry.yaml" \
+      --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+  done
+  kubectl apply -f "$REPO/services/k8s/gd3.yaml"
+  # Registry có thể đã đổi: khởi động lại để nạp (Knative: revision mới chỉ khi template đổi).
+  kubectl -n shop rollout restart deployment/order-svc deployment/report-svc >/dev/null
+  kubectl -n edge rollout restart deployment/gateway >/dev/null
+  for d in shop/order-svc shop/report-svc edge/gateway; do
+    kubectl -n "${d%/*}" rollout status "deployment/${d#*/}" --timeout=5m
+  done
+  kubectl -n shop wait --for=condition=Ready ksvc/payment-svc --timeout=5m
+  kubectl -n shop get ksvc payment-svc
 }
 
 c_p0() {
@@ -139,7 +169,7 @@ c_p0() {
   for d in order-svc payment-svc report-svc; do kubectl -n p0 rollout status "deployment/$d" --timeout=5m; done
 }
 
-ALL=(namespaces secrets cnpg postgres vault keycloak opa observability knative p0 spire probes)
+ALL=(namespaces secrets cnpg postgres vault keycloak opa observability knative p0 spire probes services)
 [[ $# -eq 0 ]] && set -- "${ALL[@]}"
 repos
 for c in "$@"; do "c_$c"; done

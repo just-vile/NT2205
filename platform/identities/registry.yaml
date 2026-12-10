@@ -1,7 +1,16 @@
-# Service registry — nguồn duy nhất cho danh tính mong đợi (chốt GĐ0).
-# Dùng bởi: ClusterSPIFFEID (GĐ2, platform/identities/cluster-spiffe-ids.yaml), trustkit kiểm tra exact peer ID (GĐ3), policy OPA (GĐ4), Vault JWT roles (GĐ5).
-version: 1
+# Service registry — nguồn duy nhất cho danh tính mong đợi (chốt GĐ0, bổ sung route ở GĐ3).
+# Dùng bởi: ClusterSPIFFEID (GĐ2, platform/identities/cluster-spiffe-ids.yaml), trustkit kiểm tra exact peer ID (GĐ3),
+# policy OPA (GĐ4), Vault JWT roles (GĐ5). Mount vào pod dạng ConfigMap `nt2205-registry` (/etc/nt2205/registry.yaml).
+#
+# GĐ3 — trường trustkit đọc:
+#   endpoint        host:port listener mTLS (Track C)
+#   proxy_endpoint  URL HTTP sau proxy kết thúc TLS (Track D: Kourier → activator → queue-proxy)
+#   logical_uri     gốc @target-uri trong chữ ký RFC 9421 (không phụ thuộc Host mà proxy viết lại)
+#   wake_url        URL Knative để bật pod khi đường mTLS trực tiếp không có endpoint (scale-to-zero)
+#   allowed_callers danh sách bên gọi (exact SPIFFE ID) — ở listener mTLS và ở bước kiểm chữ ký
+version: 2
 trust_domain: nt2205.lab
+jwt_issuer: https://oidc-discovery.nt2205.lab   # `iss` của JWT-SVID (SPIRE jwt_issuer)
 
 services:
   order-svc:
@@ -10,15 +19,19 @@ services:
     service_account: order-svc
     selectors: ["k8s:ns:shop", "k8s:sa:order-svc"]
     endpoint: order-svc.shop.svc:8443
+    logical_uri: https://order-svc.shop.svc
     allowed_callers: [gateway]
   payment-svc:
     spiffe_id: spiffe://nt2205.lab/ns/shop/sa/payment-svc
     namespace: shop
     service_account: payment-svc
     runtime: knative
-    # GĐ2: image ID của svid-probe:gd2 (containerStatuses.imageID). GĐ3: digest image payment-svc trên GHCR.
-    selectors: ["k8s:ns:shop", "k8s:sa:payment-svc", "k8s:container-image:sha256:fc457ee346ed03c4842150331f8a49b31aad139a83f84c919b879d1cacb25b08"]
-    endpoint: payment-svc.shop.svc:8443
+    # GĐ3: digest manifest image payment-svc (= containerStatuses.imageID). Cập nhật bởi scripts/gd3.sh images.
+    selectors: ["k8s:ns:shop", "k8s:sa:payment-svc", "k8s:container-image:ghcr.io/just-vile/nt2205-payment-svc@sha256:80e76a9ac50653fe6f12119d846b7f0a16ccb9d069e9b77a7935bb9e58b4370f"]
+    endpoint: payment-svc-mtls.shop.svc:8443                       # Service thường chọn pod Knative, cổng 8443
+    proxy_endpoint: http://payment-svc.shop.svc.cluster.local       # route cluster-local của Knative (Kourier)
+    logical_uri: https://payment-svc.shop.svc
+    wake_url: http://payment-svc.shop.svc.cluster.local/healthz
     allowed_callers: [order-svc]
     keys: [payments-kek]
   report-svc:
@@ -27,6 +40,7 @@ services:
     service_account: report-svc
     selectors: ["k8s:ns:shop", "k8s:sa:report-svc"]
     endpoint: report-svc.shop.svc:8443
+    logical_uri: https://report-svc.shop.svc
     allowed_callers: [gateway]
     role: negative-control
   sts:
@@ -42,7 +56,13 @@ services:
     namespace: edge
     service_account: gateway
     selectors: ["k8s:ns:edge", "k8s:sa:gateway"]
-    allowed_callers: []   # nhận lưu lượng từ client bên ngoài (TLS server cert + token Keycloak)
+    endpoint: gateway.edge.svc:8443
+    logical_uri: https://gateway.edge.svc
+    # GĐ3: proxy kết thúc TLS cho đường Track D (order-svc → gateway → Kourier → payment-svc).
+    # GĐ4 thêm client bên ngoài (TLS server cert + token Keycloak) → order-svc.
+    allowed_callers: [order-svc]
+    routes:
+      - {prefix: /payments, upstream: payment-svc, allowed_callers: [order-svc]}
 
 # Namespace không được cấp danh tính (kẻ tấn công trong cụm).
 unregistered_namespaces: [rogue]

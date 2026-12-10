@@ -1,0 +1,3 @@
+# GĐ3 — pytest trustkit (image Linux, python:3.12-slim) — 2026-12-10T09:00:48Z
+OpenSSL 3.5.9 29 Sep 2026 memfd
+79 passed in 5.12s

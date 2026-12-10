@@ -10,7 +10,8 @@ PKI   := bash pki/root-ca.sh
 endif
 
 .PHONY: help lab-up lab-down lab-status lab-ip ssh-config tfvars gd0-check \
-        infra-init infra-plan infra-apply infra-destroy fmt deploy unseal test         vault-tls vault-spire probe-image spire gd2-verify gd2-tests gd2-measure gd2-rotation
+        infra-init infra-plan infra-apply infra-destroy fmt deploy unseal test         vault-tls vault-spire probe-image spire gd2-verify gd2-tests gd2-measure gd2-rotation \
+        images gd3-deploy gd3-verify gd3-tests gd3-rotation gd3-coldwake
 
 help:
 	@grep -E '^[a-z0-9-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -88,5 +89,18 @@ gd2-measure:   ## Track B: thời gian cấp SVID khi pod start (10 lần) + col
 	bash scripts/gd2.sh latency 10 && bash scripts/gd2.sh coldstart 8
 gd2-rotation:  ## Gom sự kiện xoay vòng SVID (cần probe chạy ≥ 1 giờ) rồi xuất evidence/D2_credential_lifecycle.csv
 	bash scripts/gd2.sh rotation && bash scripts/gd2.sh csv
-test:          ## (GĐ3+) pytest + opa test
-	@echo "Chưa hiện thực — GĐ3"; exit 1
+# ---- GĐ3: xác thực service-to-service (Track C, D)
+images:        ## Build order/payment/report-svc + gateway, push GHCR (hoặc nạp containerd), ghim digest vào manifest + ClusterSPIFFEID
+	bash scripts/gd3.sh images
+gd3-deploy:    ## ClusterSPIFFEID (digest mới) + registry ConfigMap + services/k8s/gd3.yaml
+	bash scripts/gd3.sh deploy
+gd3-verify:    ## Luồng dương: order→payment mTLS; order→gateway→Kourier→payment (RFC 9421) → docs/GD3/evidence/
+	bash scripts/gd3.sh verify
+gd3-tests:     ## Test âm Track C + D (sai ID, hết hạn, sai trust domain, CA tự ký, phát lại, sửa) → evidence/D3_authentication.csv
+	bash scripts/gd3.sh negative
+gd3-rotation:  ## Bằng chứng tự nạp lại SVID khi xoay vòng (chạy khi pod đã sống ≥ 30 phút)
+	bash scripts/gd3.sh rotation
+gd3-coldwake:  ## Đường mTLS trực tiếp khi payment-svc ở 0 pod (wake qua Kourier rồi thử lại)
+	bash scripts/gd3.sh coldwake
+test:          ## pytest trustkit trong image Linux (GĐ4 thêm opa test)
+	bash scripts/gd3.sh test

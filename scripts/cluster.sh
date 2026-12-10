@@ -8,7 +8,7 @@
 #   bash scripts/cluster.sh verify       # kiểm tra cụm: node, pod, Knative hello (scale-to-zero), DB TLS
 #   bash scripts/cluster.sh kubectl ...  # kubectl trên cp-01
 #   bash scripts/cluster.sh forward <grafana|keycloak|vault|prometheus> [cổng laptop]   # SSH tunnel
-#   bash scripts/cluster.sh rebuild      # k3s-reset → k3s → image → deploy → vault init/unseal/pki/tls/spire → SPIRE → smoke/verify
+#   bash scripts/cluster.sh rebuild      # k3s-reset → k3s → image → deploy → vault init/unseal/pki/tls/spire → SPIRE → GĐ3 services → smoke/verify
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -147,7 +147,9 @@ case "${1:-}" in
     bash "$ROOT/vault/vault.sh" init; bash "$ROOT/vault/vault.sh" unseal; bash "$ROOT/vault/vault.sh" pki
     bash "$ROOT/vault/vault.sh" tls; bash "$ROOT/vault/vault.sh" spire
     deploy spire probes
-    bash "$ROOT/services/p0/smoke.sh"; bash "$ROOT/scripts/gd2.sh" verify
+    # GĐ3: image service (ghim digest) → ClusterSPIFFEID theo digest → service thật
+    bash "$ROOT/scripts/gd3.sh" images; deploy identities services
+    bash "$ROOT/services/p0/smoke.sh"; bash "$ROOT/scripts/gd2.sh" verify; bash "$ROOT/scripts/gd3.sh" verify
     echo "rebuild xong sau $(( $(date +%s) - t0 )) s"
     ;;
   *) sed -n '2,13p' "$0"; exit 2 ;;

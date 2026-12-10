@@ -7,12 +7,12 @@
 | Thư mục | Nội dung | Giai đoạn |
 |---|---|---|
 | [infra/](infra/) | Terraform (state local): VPC, security group, 3 EC2 với IMDSv2 bắt buộc; `cloud-init/` | GĐ0, GĐ1 |
-| [scripts/](scripts/) | `lab.sh` (bash) / `lab.ps1` (Windows): bật/tắt, ssh_config, cập nhật IP, kiểm tra GĐ0; `cluster.sh` (GĐ1); `gd2.sh` + `gd2/` (kiểm tra và đo GĐ2) | GĐ0–GĐ2 |
+| [scripts/](scripts/) | `lab.sh` (bash) / `lab.ps1` (Windows): bật/tắt, ssh_config, cập nhật IP, kiểm tra GĐ0; `cluster.sh` (GĐ1); `gd2.sh` + `gd2/` (kiểm tra và đo GĐ2); `gd3.sh` + `gd3/` (image, test dương/âm GĐ3) | GĐ0–GĐ3 |
 | [platform/](platform/) | Helm values (gồm `spire/`); `identities/registry.yaml` (SPIFFE ID đã chốt), `cluster-spiffe-ids.yaml` | GĐ0–GĐ2 |
 | [pki/](pki/) | Root CA offline (SoftHSM2) và ký Intermediate | GĐ1 |
 | [vault/](vault/) | `setup.sh`, policy HCL | GĐ1, GĐ5 |
 | [keycloak/](keycloak/) | Realm export | GĐ4 |
-| [services/](services/) | baseline P0, `svid-probe` (GĐ2), `trustkit`, order/payment/report-svc, sts, gateway | GĐ1–GĐ5 |
+| [services/](services/) | baseline P0, `svid-probe` (GĐ2), `trustkit` + order/payment/report-svc + gateway (GĐ3), sts | GĐ1–GĐ5 |
 | [policies/](policies/) | Rego + `opa test` | GĐ4 |
 | [tests/](tests/) | pytest AT-01 … AT-15 | GĐ2–GĐ6 |
 | [bench/](bench/) | k6 | GĐ6 |
@@ -67,6 +67,22 @@ make gd2-rotation   # sau ≥ 1 giờ: sự kiện xoay vòng → evidence/D2_cr
 ```
 
 Báo cáo GĐ2: [docs/GD2/README.md](docs/GD2/README.md).
+
+## Xác thực service-to-service (GĐ3)
+
+Cần identity plane GĐ2. Image service build trên laptop (Docker); push GHCR cần `docker login ghcr.io` bằng PAT có
+`write:packages`, nếu không `make images` nạp thẳng vào containerd của worker (manifest vẫn ghim theo digest).
+
+```bash
+make test           # pytest trustkit (78 test) trong image Linux python:3.12-slim / OpenSSL 3.5
+make images         # build order/payment/report-svc + gateway → GHCR hoặc containerd → ghim digest (services/images.lock)
+make gd3-deploy     # ClusterSPIFFEID theo digest + registry ConfigMap + services/k8s/gd3.yaml
+make gd3-verify     # order→payment mTLS (Track C); order→gateway→Kourier→payment RFC 9421 (Track D)
+make gd3-tests      # test âm C + D → evidence/D3_authentication.csv
+make gd3-rotation   # pod sống ≥ 30 phút: SVID xoay, SSLContext nạp lại, không restart
+```
+
+Báo cáo GĐ3: [docs/GD3/README.md](docs/GD3/README.md).
 
 ## Lệnh hằng ngày
 

@@ -1,5 +1,6 @@
 # GĐ2 — identity probe chạy dưới đúng namespace + service account của 5 service trong registry.
 # GĐ3–GĐ5 thay bằng service thật (cùng tên, cùng service account, cùng volume CSI).
+# Từ GĐ3, platform/deploy.sh (probes) chỉ áp dụng phần của sts; 4 service còn lại ở services/k8s/gd3.yaml.
 #
 # - Mỗi service một ServiceAccount riêng (I6), không automount token Kubernetes (service không cần API server).
 # - Socket Workload API đến từ SPIFFE CSI driver (csi.spiffe.io, readOnly): không hostPath, chạy được dưới

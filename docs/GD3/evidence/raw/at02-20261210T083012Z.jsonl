@@ -1,0 +1,2 @@
+{"result": "no_svid", "error": "no X.509-SVID after 25s", "attempts": 122, "pod": "gd3-pay-wrong-image", "image_id": "ghcr.io/just-vile/nt2205-report-svc@sha256:31e01e4ee7a63fc52efd7d64895179f529ce53777ef6666cb1114871453941ce"}
+{"result": "svid", "spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "serial": "62f8a45103ca3aff1534153941898acd", "pod": "gd3-pay-right-image", "image_id": "ghcr.io/just-vile/nt2205-payment-svc@sha256:167025ff8faf9f8fb43816f8987769a01520ad4ece3332204aefe4a60bb19dba"}
