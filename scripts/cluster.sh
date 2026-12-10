@@ -8,7 +8,7 @@
 #   bash scripts/cluster.sh verify       # kiểm tra cụm: node, pod, Knative hello (scale-to-zero), DB TLS
 #   bash scripts/cluster.sh kubectl ...  # kubectl trên cp-01
 #   bash scripts/cluster.sh forward <grafana|keycloak|vault|prometheus> [cổng laptop]   # SSH tunnel
-#   bash scripts/cluster.sh rebuild      # k3s-reset → k3s → p0-image → deploy → vault init/unseal/pki → p0 smoke
+#   bash scripts/cluster.sh rebuild      # k3s-reset → k3s → image → deploy → vault init/unseal/pki/tls/spire → SPIRE → smoke/verify
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -65,7 +65,7 @@ p0_image() {
 
 push_repo() {
   # Chỉ những thư mục deploy cần; không đẩy infra/, pki/, docs/ (không có bí mật nào trong đó, nhưng không cần).
-  (cd "$ROOT" && tar -czf - platform services policies) \
+  (cd "$ROOT" && tar -czf - platform services policies pki/certs) \
     | s cp-01 'rm -rf ~/nt2205 && mkdir -p ~/nt2205 && tar -xzf - -C ~/nt2205'
 }
 
@@ -141,9 +141,13 @@ case "${1:-}" in
   forward)   shift; forward "$@" ;;
   rebuild)
     t0=$(date +%s)
-    k3s_reset; k3s_install; p0_image; deploy
+    k3s_reset; k3s_install; p0_image; bash "$ROOT/scripts/gd2.sh" image
+    # SPIRE cần Vault đã unseal + pki_int + TLS + Kubernetes auth, nên cài sau bước Vault.
+    deploy namespaces secrets cnpg postgres vault keycloak opa observability knative p0
     bash "$ROOT/vault/vault.sh" init; bash "$ROOT/vault/vault.sh" unseal; bash "$ROOT/vault/vault.sh" pki
-    bash "$ROOT/services/p0/smoke.sh"
+    bash "$ROOT/vault/vault.sh" tls; bash "$ROOT/vault/vault.sh" spire
+    deploy spire probes
+    bash "$ROOT/services/p0/smoke.sh"; bash "$ROOT/scripts/gd2.sh" verify
     echo "rebuild xong sau $(( $(date +%s) - t0 )) s"
     ;;
   *) sed -n '2,13p' "$0"; exit 2 ;;

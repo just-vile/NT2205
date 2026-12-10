@@ -5,7 +5,8 @@
 #   bash platform/deploy.sh                 # tất cả, theo thứ tự
 #   bash platform/deploy.sh vault keycloak  # chỉ một số thành phần
 #
-# Thành phần: namespaces secrets cnpg postgres vault keycloak opa observability knative p0
+# Thành phần: namespaces secrets cnpg postgres vault keycloak opa observability knative p0 spire probes
+# (spire cần Vault đã unseal + pki_int + vault.sh tls/spire; khi dựng mới, rebuild gọi spire sau bước PKI)
 set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/.." && pwd)"
@@ -41,6 +42,7 @@ repos() {
   helm repo add prometheus-community https://prometheus-community.github.io/helm-charts --force-update >/dev/null
   helm repo add knative-operator https://knative.github.io/operator --force-update >/dev/null
   helm repo add opa https://open-policy-agent.github.io/kube-mgmt/charts --force-update >/dev/null
+  helm repo add spiffe https://spiffe.github.io/helm-charts-hardened/ --force-update >/dev/null
   helm repo update >/dev/null
 }
 
@@ -74,7 +76,10 @@ c_postgres() {
 
 c_vault() {
   log "Vault ($VAULT_CHART) — sealed sau khi cài; chạy vault/vault.sh init|unseal từ laptop"
-  helm_up vault hashicorp/vault "$VAULT_CHART" security "$HERE/vault/values.yaml"
+  # Listener TLS khi đã có chứng chỉ server từ pki_int (vault/vault.sh tls); lần dựng đầu chạy HTTP.
+  local tls=()
+  if has_secret security vault-tls; then tls=(-f "$HERE/vault/values-tls.yaml"); echo "  listener TLS (Secret vault-tls)"; fi
+  helm_up vault hashicorp/vault "$VAULT_CHART" security "$HERE/vault/values.yaml" "${tls[@]}"
   # StatefulSet dùng OnDelete nên không có rollout status; pod Running nhưng chưa Ready khi còn sealed.
   retry kubectl -n security get pod vault-0 >/dev/null 2>&1
   kubectl -n security wait --for=jsonpath='{.status.phase}'=Running pod/vault-0 --timeout=5m
@@ -105,6 +110,28 @@ c_knative() {
   kubectl -n knative-serving wait --for=condition=Ready knativeserving/knative-serving --timeout=10m
 }
 
+c_spire() {
+  log "SPIRE ($SPIRE_CHART, CRDs $SPIRE_CRDS_CHART): Server + Agent + SPIFFE CSI + OIDC Discovery + controller manager"
+  kubectl apply -f "$HERE/namespaces.yaml" >/dev/null   # spire-server (restricted), spire-system (privileged)
+  # deploy.sh chạy trên cp-01: tạo thư mục cho PV local của datastore (uid/gid 1000 = securityContext của chart).
+  sudo install -d -m 0700 -o 1000 -g 1000 /var/lib/nt2205/spire-server
+  kubectl apply -f "$HERE/spire/datastore-pv.yaml" >/dev/null
+  # Root CA offline (công khai) để SPIRE xác minh chứng chỉ server của Vault (UpstreamAuthority vault).
+  kubectl -n spire-server create secret generic vault-ca --from-file=ca.crt="$REPO/pki/certs/root-ca.crt"     --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+  helm_up spire-crds spiffe/spire-crds "$SPIRE_CRDS_CHART" spire-server "$HERE/spire/crds-values.yaml" --wait --timeout 5m
+  helm_up spire spiffe/spire "$SPIRE_CHART" spire-server "$HERE/spire/values.yaml" --wait --timeout 10m
+  kubectl -n spire-server rollout status statefulset/spire-server --timeout=5m
+  kubectl -n spire-system rollout status daemonset/spire-agent --timeout=5m
+  log "ClusterSPIFFEID (platform/identities)"
+  retry kubectl apply -f "$HERE/identities/cluster-spiffe-ids.yaml"
+  kubectl get clusterspiffeids -o custom-columns='NAME:.metadata.name,CLASS:.spec.className,ID:.spec.spiffeIDTemplate'
+}
+
+c_probes() {
+  log "Identity probe (GĐ2): 5 service nhận SVID qua SPIFFE CSI (shop, security, edge) + payment-svc trên Knative"
+  kubectl apply -f "$REPO/services/svid-probe/k8s/"
+}
+
 c_p0() {
   log "Baseline P0 (ns p0): order/payment/report-svc với API key tĩnh + tin theo IP"
   kubectl apply -f "$REPO/services/p0/k8s/"
@@ -112,7 +139,7 @@ c_p0() {
   for d in order-svc payment-svc report-svc; do kubectl -n p0 rollout status "deployment/$d" --timeout=5m; done
 }
 
-ALL=(namespaces secrets cnpg postgres vault keycloak opa observability knative p0)
+ALL=(namespaces secrets cnpg postgres vault keycloak opa observability knative p0 spire probes)
 [[ $# -eq 0 ]] && set -- "${ALL[@]}"
 repos
 for c in "$@"; do "c_$c"; done

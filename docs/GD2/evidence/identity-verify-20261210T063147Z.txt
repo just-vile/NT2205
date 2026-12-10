@@ -1,0 +1,258 @@
+# GĐ2 — identity plane verify — 2026-12-10T06:31:47Z
+
+## 1. Thành phần SPIRE (Helm)
+NAME      	NAMESPACE   	REVISION	UPDATED                                	STATUS  	CHART           	APP VERSION
+spire     	spire-server	1       	2026-12-10 04:09:13.673301569 +0000 UTC	deployed	spire-0.31.1    	1.16.0     
+spire-crds	spire-server	2       	2026-12-10 04:09:13.322297456 +0000 UTC	deployed	spire-crds-0.6.1	0.0.1      
+NAME                                                    READY   STATUS    RESTARTS   AGE    IP           NODE    NOMINATED NODE   READINESS GATES
+spire-server-0                                          2/2     Running   0          142m   10.42.0.15   cp-01   <none>           <none>
+spire-spiffe-oidc-discovery-provider-57d5dcfb69-gqp8v   1/1     Running   0          142m   10.42.0.16   cp-01   <none>           <none>
+NAME                            READY   STATUS    RESTARTS   AGE    IP           NODE    NOMINATED NODE   READINESS GATES
+spire-agent-2r2f7               1/1     Running   0          142m   10.20.1.21   wk-01   <none>           <none>
+spire-agent-r4pw2               1/1     Running   0          142m   10.20.1.10   cp-01   <none>           <none>
+spire-agent-xjlbp               1/1     Running   0          142m   10.20.1.22   wk-02   <none>           <none>
+spire-spiffe-csi-driver-fpc44   2/2     Running   0          142m   10.42.2.42   wk-02   <none>           <none>
+spire-spiffe-csi-driver-w687r   2/2     Running   0          142m   10.42.1.59   wk-01   <none>           <none>
+spire-spiffe-csi-driver-ztxdg   2/2     Running   0          142m   10.42.0.14   cp-01   <none>           <none>
+
+## 2. Cấu hình SPIRE Server đang chạy (trích)
+  trust_domain           = nt2205.lab
+  ca_key_type            = ec-p256
+  jwt_key_type           = ec-p256
+  ca_ttl                 = 24h
+  default_x509_svid_ttl  = 1h
+  default_jwt_svid_ttl   = 5m
+  agent_ttl              = 1h
+  jwt_issuer             = https://oidc-discovery.nt2205.lab
+  audit_log_enabled      = True
+  KeyManager         memory: {}
+  NodeAttestor       k8s_psat: {"clusters": [{"nt2205": {"allowed_node_label_keys": [], "allowed_pod_label_keys": [], "audience": ["spire-server"], "service_account_allow_list": ["spire-system:spire-agent"]}}]}
+  UpstreamAuthority  vault: {"ca_cert_path": "/run/spire/vault-upstream/ca.crt", "insecure_skip_verify": false, "k8s_auth": {"k8s_auth_mount_point": "kubernetes", "k8s_auth_role_name": "spire-server", "token_path": "/var/run/secrets/tokens/spire-server"}, "pki_mount_point": "pki_int", "v
+  DataStore          sql: {"database_type": "sqlite3", "disable_migration": false, "max_idle_conns": 2, "max_open_conns": 100}
+  BundlePublisher    k8s_configmap: {"clusters": [{"chart-internal": {"configmap_key": "bundle.spiffe", "configmap_name": "spire-bundle", "format": "spiffe", "namespace": "spire-system"}}]}
+
+## 3. Agent đã attest (k8s_psat) — mỗi node một agent ID
+Found 3 attested agents:
+
+SPIFFE ID         : spiffe://nt2205.lab/spire/agent/k8s_psat/nt2205/d10a329a-4f4b-444d-bb58-6dc7a9d8971c
+Attestation type  : k8s_psat
+Expiration time   : 2026-12-10 07:27:59 +0000 UTC
+Serial number     : 330858119407578957521255867880638741928
+Can re-attest     : true
+Agent version     : 1.16.0
+
+SPIFFE ID         : spiffe://nt2205.lab/spire/agent/k8s_psat/nt2205/fafaec0e-4f06-4767-84dc-184d4c267661
+Attestation type  : k8s_psat
+Expiration time   : 2026-12-10 07:28:52 +0000 UTC
+Serial number     : 284408646795208768483656562373474592653
+Can re-attest     : true
+Agent version     : 1.16.0
+
+SPIFFE ID         : spiffe://nt2205.lab/spire/agent/k8s_psat/nt2205/644c1e77-b0bf-404b-a985-62a1ffe0dc71
+Attestation type  : k8s_psat
+Expiration time   : 2026-12-10 07:28:40 +0000 UTC
+Serial number     : 338890943403141645305522996167996747571
+Can re-attest     : true
+Agent version     : 1.16.0
+
+NODE    UID
+cp-01   d10a329a-4f4b-444d-bb58-6dc7a9d8971c
+wk-01   fafaec0e-4f06-4767-84dc-184d4c267661
+wk-02   644c1e77-b0bf-404b-a985-62a1ffe0dc71
+
+## 4. ClusterSPIFFEID và entry do controller manager tạo (không entry nào tạo bằng tay)
+NAME                                         ID                                                                                             PODS   ENTRIES   FAIL
+gateway                                      spiffe://{{ .TrustDomain }}/ns/edge/sa/gateway                                                 1      1         0
+order-svc                                    spiffe://{{ .TrustDomain }}/ns/shop/sa/order-svc                                               1      1         0
+payment-svc                                  spiffe://{{ .TrustDomain }}/ns/shop/sa/payment-svc                                             1      1         0
+report-svc                                   spiffe://{{ .TrustDomain }}/ns/shop/sa/report-svc                                              1      1         0
+spire-server-spire-oidc-discovery-provider   spiffe://{{ .TrustDomain }}/ns/{{ .PodMeta.Namespace }}/sa/{{ .PodSpec.ServiceAccountName }}   1      1         0
+sts                                          spiffe://{{ .TrustDomain }}/ns/security/sa/sts                                                 1      1         0
+Tổng số entry: 6
+  spiffe://nt2205.lab/ns/edge/sa/gateway           x509_ttl=0 jwt_ttl=0 hint=gateway parent=…fafaec0e
+      selectors: k8s:ns:edge, k8s:pod-uid:5a10e4b2-6679-4680-a2a5-87c25c30fd2e, k8s:sa:gateway
+  spiffe://nt2205.lab/ns/security/sa/sts           x509_ttl=0 jwt_ttl=0 hint=sts parent=…644c1e77
+      selectors: k8s:ns:security, k8s:pod-uid:7f2fd594-80cc-4d16-9e40-4e0977fc95fb, k8s:sa:sts
+  spiffe://nt2205.lab/ns/shop/sa/order-svc         x509_ttl=0 jwt_ttl=0 hint=order-svc parent=…fafaec0e
+      selectors: k8s:ns:shop, k8s:pod-uid:2c89fbb6-4484-4599-afc8-5ebda0cc6f23, k8s:sa:order-svc
+  spiffe://nt2205.lab/ns/shop/sa/payment-svc       x509_ttl=0 jwt_ttl=0 hint=payment-svc parent=…fafaec0e
+      selectors: k8s:container-image:sha256:fc457ee346ed03c4842150331f8a49b31aad139a83f84c919b879d1cacb25b08, k8s:ns:shop, k8s:pod-uid:306bc0b0-31ee-494f-9b38-765a4577253e, k8s:sa:payment-svc
+  spiffe://nt2205.lab/ns/shop/sa/report-svc        x509_ttl=0 jwt_ttl=0 hint=report-svc parent=…fafaec0e
+      selectors: k8s:ns:shop, k8s:pod-uid:3d454731-1225-40a0-bf64-af6d55e66d71, k8s:sa:report-svc
+  spiffe://nt2205.lab/ns/spire-server/sa/spire-spiffe-oidc-discovery-provider x509_ttl=0 jwt_ttl=0 hint=oidc-discovery-provider parent=…d10a329a
+      selectors: k8s:pod-uid:0a8e0192-be1e-4201-958f-3bdfbf6e722b
+
+## 5. Mỗi service in ra SPIFFE ID của mình (GET /svid của probe)
+SERVICE      NS         NODE   SPIFFE_ID                                      MATCH SERIAL                             NOT_AFTER
+order-svc    shop       wk-01  spiffe://nt2205.lab/ns/shop/sa/order-svc       True  f15bfda1cda1dc4ae007ceadfad55e66   2026-12-10T07:09:31.000Z
+payment-svc  shop       wk-01  spiffe://nt2205.lab/ns/shop/sa/payment-svc     True  93534dc8ae7be9bbe8a8de3ec5db3587   2026-12-10T07:31:04.000Z
+report-svc   shop       wk-01  spiffe://nt2205.lab/ns/shop/sa/report-svc      True  376019784a58ef7c59dab5a5002dfca7   2026-12-10T07:31:34.000Z
+sts          security   wk-02  spiffe://nt2205.lab/ns/security/sa/sts         True  b67c81f0b9fc5d1ea55e813905c3bb06   2026-12-10T07:15:02.000Z
+gateway      edge       wk-01  spiffe://nt2205.lab/ns/edge/sa/gateway         True  495c095bd4c3b22dd1d190762d425d03   2026-12-10T07:30:19.000Z
+
+## 6. Chuỗi Root offline → Vault pki_int → CA SPIRE → X.509-SVID (order-svc)
+chain từ Workload API: 3 chứng chỉ (leaf, CA SPIRE, Intermediate Vault); Root không nằm trong chain mà trong bundle
+-- vault-int
+subject=C=VN, O=NT2205 Topic 26, CN=NT2205 Lab Intermediate CA (Vault PKI)
+issuer=C=VN, O=NT2205 Topic 26, CN=NT2205 Lab Root CA
+serial=3FDFE0CB92008A57CDDAF3BE99CCDB2F
+notBefore=Dec  8 09:41:41 2026 GMT
+notAfter=Dec  8 09:41:41 2027 GMT
+   ASN1 OID: prime256v1
+   Public-Key: (256 bit)
+   Signature Algorithm: ecdsa-with-SHA384
+   Signature Algorithm: ecdsa-with-SHA384
+   X509v3 Basic Constraints: critical
+       CA:TRUE, pathlen:1
+   X509v3 Key Usage: critical
+       Certificate Sign, CRL Sign
+   X509v3 Name Constraints: critical
+       Permitted:
+         URI:nt2205.lab
+-- spire-ca
+subject=C=VN, O=NT2205 Topic 26, CN=SPIRE Server CA nt2205.lab, serialNumber=9511130918550053797715745950724969960
+issuer=C=VN, O=NT2205 Topic 26, CN=NT2205 Lab Intermediate CA (Vault PKI)
+serial=5C3C47F2EEBA4365766E92C714BF7902373C9026
+notBefore=Dec 10 04:08:52 2026 GMT
+notAfter=Dec 11 04:09:22 2026 GMT
+   ASN1 OID: prime256v1
+   Public-Key: (256 bit)
+   Signature Algorithm: ecdsa-with-SHA256
+   Signature Algorithm: ecdsa-with-SHA256
+   X509v3 Key Usage: critical
+       Certificate Sign, CRL Sign
+   X509v3 Basic Constraints: critical
+       CA:TRUE, pathlen:0
+   X509v3 Subject Alternative Name: 
+       URI:spiffe://nt2205.lab
+-- svid
+subject=C=US, O=SPIRE
+issuer=C=VN, O=NT2205 Topic 26, CN=SPIRE Server CA nt2205.lab, serialNumber=9511130918550053797715745950724969960
+serial=F15BFDA1CDA1DC4AE007CEADFAD55E66
+notBefore=Dec 10 06:09:21 2026 GMT
+notAfter=Dec 10 07:09:31 2026 GMT
+   ASN1 OID: prime256v1
+   Public-Key: (256 bit)
+   Signature Algorithm: ecdsa-with-SHA256
+   Signature Algorithm: ecdsa-with-SHA256
+   X509v3 Key Usage: critical
+       Digital Signature, Key Encipherment, Key Agreement
+   X509v3 Extended Key Usage: 
+       TLS Web Server Authentication, TLS Web Client Authentication
+   X509v3 Basic Constraints: critical
+       CA:FALSE
+   X509v3 Subject Alternative Name: 
+       URI:spiffe://nt2205.lab/ns/shop/sa/order-svc
+$ openssl verify -x509_strict -CAfile pki/certs/root-ca.crt -untrusted vault-int.pem -untrusted spire-ca.pem svid.pem
+C:/Users/ASUS/AppData/Local/Temp/tmp.fyxuAtW90K/svid.pem: OK
+Intermediate trong chain trùng bản Root đã ký (pki/certs/vault-intermediate.crt): có
+Thử: bỏ Intermediate Vault khỏi chain (phải thất bại):
+error 20 at 1 depth lookup: unable to get local issuer certificate
+error C:/Users/ASUS/AppData/Local/Temp/tmp.fyxuAtW90K/svid.pem: verification failed
+
+## 7. Trust bundle nt2205.lab (Workload API + ConfigMap spire-bundle) = Root CA offline
+bundle Workload API: 1 CA; SHA-256: A6:64:E0:1A:25:84:0A:7B:3A:A2:31:2E:D7:39:A1:26:5E:B0:60:56:93:64:55:6E:CA:AC:B7:43:AE:A9:2E:C4
+Root CA offline     : SHA-256: A6:64:E0:1A:25:84:0A:7B:3A:A2:31:2E:D7:39:A1:26:5E:B0:60:56:93:64:55:6E:CA:AC:B7:43:AE:A9:2E:C4
+ConfigMap spire-bundle: x509-svid/EC/P-384, jwt-svid/EC/P-256 | refresh_hint None
+
+## 8. OIDC Discovery Provider + JWT-SVID (xác minh như Vault JWT auth sẽ làm ở GĐ5)
+{
+ "oidc_host": "spire-spiffe-oidc-discovery-provider.spire-server.svc",
+ "audience": "spiffe://nt2205.lab/ns/shop/sa/payment-svc",
+ "bundle_authorities": [
+  "CN=NT2205 Lab Root CA,O=NT2205 Topic 26,C=VN"
+ ],
+ "discovery": {
+  "issuer": "https://oidc-discovery.nt2205.lab",
+  "jwks_uri": "https://oidc-discovery.nt2205.lab/keys",
+  "authorization_endpoint": "",
+  "response_types_supported": [
+   "id_token"
+  ],
+  "subject_types_supported": [
+   "public"
+  ],
+  "id_token_signing_alg_values_supported": [
+   "RS256",
+   "ES256",
+   "ES384"
+  ]
+ },
+ "jwks_kids": [
+  "fjkYTw85lQTwolAwR0NHd1CXBDXSH5KP"
+ ],
+ "jwks_kty": [
+  "EC/P-256"
+ ],
+ "jwt_fetch_ms": [
+  2.9,
+  1.2,
+  1.0,
+  1.0,
+  1.0
+ ],
+ "jwt_header": {
+  "alg": "ES256",
+  "kid": "fjkYTw85lQTwolAwR0NHd1CXBDXSH5KP",
+  "typ": "JWT"
+ },
+ "jwt_claims": {
+  "aud": [
+   "spiffe://nt2205.lab/ns/shop/sa/payment-svc"
+  ],
+  "exp": 1796884662,
+  "iat": 1796884362,
+  "iss": "https://oidc-discovery.nt2205.lab",
+  "sub": "spiffe://nt2205.lab/ns/shop/sa/order-svc"
+ },
+ "jwt_ttl_s": 300,
+ "verify_ok": true,
+ "wrong_aud": "rejected: InvalidAudienceError",
+ "tampered_sub": "rejected: InvalidSignatureError",
+ "alg_none": "rejected: InvalidAlgorithmError"
+}
+
+## 9. Vault: đường SPIRE → Vault (TLS 1.3, Kubernetes auth, policy chỉ sign-intermediate)
+vault-ca (SPIRE dùng để kiểm chứng chỉ Vault): subject=C=VN, O=NT2205 Topic 26, CN=NT2205 Lab Root CA
+time="2026-12-10T04:09:22.333900255Z" level=info msg="X509 CA prepared" expiration="2026-12-11 04:09:22 +0000 UTC" issued_at="2026-12-10 04:09:22.302980243 +0000 UTC" local_authority_id=94ec9418ebe7c2110edd3f1677222d3281e6d857 self_signed=false slot=A subsystem_name=ca_manager upstream_authority_id=66a11c111f745b369f697344da33c6
+time="2026-12-10T04:09:22.333922385Z" level=info msg="X509 CA activated" expiration="2026-12-11 04:09:22 +0000 UTC" issued_at="2026-12-10 04:09:22.302980243 +0000 UTC" local_authority_id=94ec9418ebe7c2110edd3f1677222d3281e6d857 slot=A subsystem_name=ca_manager upstream_authority_id=66a11c111f745b369f697344da33c6786315ac30
+Listener Vault nhìn từ trong cụm:
+      Verify return code: 0 (ok)
+  Protocol: TLSv1.3
+  Verify return code: 0 (ok)
+  depth=0 CN=vault.security.svc
+  depth=1 C=VN, O=NT2205 Topic 26, CN=NT2205 Lab Intermediate CA (Vault PKI)
+  depth=2 C=VN, O=NT2205 Topic 26, CN=NT2205 Lab Root CA
+  -- ép TLS 1.2:
+  alert protocol version
+  -- HTTP thường:
+  wget: server returned error: HTTP/1.0 400 Bad Request
+   (exit 0)
+Token SA spire-server mới (TokenRequest, audience vault, 10 phút) đăng nhập Vault rồi thử việc ngoài phạm vi (phải 403):
+  login OK: policies=["spire-upstream"] ttl=900s renewable=true sa=spire-server/spire-server
+  write pki_int/issue/vault-server   → Code: 403
+  write pki_int/roles/evil           → Code: 403
+  write sys/policies/acl/evil        → Code: 403
+  write auth/kubernetes/role/evil    → Code: 403
+  write transit/encrypt/payments-kek → Code: 403
+  read pki_int/cert/ca (công khai)  → đọc được
+  token lookup-self                  → Code: 403 (không có policy default)
+Token SA spire-server với audience mặc định của API server (không phải vault):
+  login bị từ chối: Code: 403 * invalid audience (aud) claim: audience claim does not match any expected audience
+Token của service account khác (spire-server/default, audience vault):
+  login bị từ chối: Code: 403 * service account name not authorized
+
+## 10. Knative: feature flag CSI + volume của payment-svc
+  kubernetes.podspec-fieldref: enabled
+  kubernetes.podspec-securitycontext: enabled
+  kubernetes.podspec-volumes-csi: enabled
+[{"csi":{"driver":"csi.spiffe.io","readOnly":true},"name":"spiffe-workload-api"}]
+
+## 11. Pod Security Admission
+NS             ENFORCE
+spire-server   restricted
+spire-system   privileged
+shop           baseline
+edge           baseline
+security       baseline
+rogue          baseline

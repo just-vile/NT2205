@@ -7,12 +7,12 @@
 | Thư mục | Nội dung | Giai đoạn |
 |---|---|---|
 | [infra/](infra/) | Terraform (state local): VPC, security group, 3 EC2 với IMDSv2 bắt buộc; `cloud-init/` | GĐ0, GĐ1 |
-| [scripts/](scripts/) | `lab.sh` (bash) / `lab.ps1` (Windows): bật/tắt, ssh_config, cập nhật IP, kiểm tra GĐ0 | GĐ0 |
-| [platform/](platform/) | Helm values; `identities/registry.yaml` (SPIFFE ID đã chốt), `ClusterSPIFFEID` | GĐ0–GĐ2 |
+| [scripts/](scripts/) | `lab.sh` (bash) / `lab.ps1` (Windows): bật/tắt, ssh_config, cập nhật IP, kiểm tra GĐ0; `cluster.sh` (GĐ1); `gd2.sh` + `gd2/` (kiểm tra và đo GĐ2) | GĐ0–GĐ2 |
+| [platform/](platform/) | Helm values (gồm `spire/`); `identities/registry.yaml` (SPIFFE ID đã chốt), `cluster-spiffe-ids.yaml` | GĐ0–GĐ2 |
 | [pki/](pki/) | Root CA offline (SoftHSM2) và ký Intermediate | GĐ1 |
 | [vault/](vault/) | `setup.sh`, policy HCL | GĐ1, GĐ5 |
 | [keycloak/](keycloak/) | Realm export | GĐ4 |
-| [services/](services/) | `trustkit`, order/payment/report-svc, sts, gateway, baseline P0 | GĐ1–GĐ5 |
+| [services/](services/) | baseline P0, `svid-probe` (GĐ2), `trustkit`, order/payment/report-svc, sts, gateway | GĐ1–GĐ5 |
 | [policies/](policies/) | Rego + `opa test` | GĐ4 |
 | [tests/](tests/) | pytest AT-01 … AT-15 | GĐ2–GĐ6 |
 | [bench/](bench/) | k6 | GĐ6 |
@@ -50,6 +50,23 @@ make rebuild            # xóa cụm và dựng lại toàn bộ các bước tr
 ```
 
 Báo cáo GĐ1: [docs/GD1/README.md](docs/GD1/README.md).
+
+## Identity plane (GĐ2)
+
+Cần Vault đã unseal và `pki_int` đã có Intermediate (GĐ1).
+
+```bash
+make vault-tls      # chứng chỉ server Vault từ pki_int → listener TLS 1.3 (khởi động lại + unseal)
+make vault-spire    # Vault Kubernetes auth + policy spire-upstream (chỉ ký CA của SPIRE)
+make probe-image    # build identity probe, nạp vào containerd wk-01/wk-02
+make spire          # helm install SPIRE Server/Agent/CSI/OIDC + ClusterSPIFFEID + probe 5 service
+make gd2-verify     # SPIFFE ID từng service, chain Root→Vault→SPIRE→SVID, OIDC/JWT, Vault scope
+make gd2-tests      # Track A (5 replica/2 node) + pod lạ/sai SA/sai image không nhận SVID
+make gd2-measure    # Track B: thời gian cấp SVID (pod start, cold start Knative)
+make gd2-rotation   # sau ≥ 1 giờ: sự kiện xoay vòng → evidence/D2_credential_lifecycle.csv
+```
+
+Báo cáo GĐ2: [docs/GD2/README.md](docs/GD2/README.md).
 
 ## Lệnh hằng ngày
 

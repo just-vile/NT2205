@@ -1,0 +1,34 @@
+# GĐ2 Track B — xoay vòng X.509-SVID (TTL 1 h, Agent xoay ở 1/2 TTL) — 2026-12-10T06:31:42Z
+
+gateway / gateway-85c9b48797-xpl6s (wk-01)
+  2026-12-10T04:12:13.754Z  cấp lần đầu  serial 48cff306c0b94b098a2dacaae743ee86  nb 2026-12-10T04:12:03.000Z  na 2026-12-10T05:12:13.000Z
+  2026-12-10T04:39:29.977Z  xoay #1   serial 48cff306c0b94b098a2dacaae743ee86 → 6acc272993d9eae70bd070828ee07c56  sau nb 1647.0 s (45.6% TTL), còn 1963.0 s tới hết hạn; ID spiffe://nt2205.lab/ns/edge/sa/gateway khớp=True
+  2026-12-10T05:08:04.585Z  xoay #2   serial 6acc272993d9eae70bd070828ee07c56 → 7c330bb91db3b14b55acf88546aa76a5  sau nb 1725.6 s (47.8% TTL), còn 1884.4 s tới hết hạn; ID spiffe://nt2205.lab/ns/edge/sa/gateway khớp=True
+  2026-12-10T05:35:46.876Z  xoay #3   serial 7c330bb91db3b14b55acf88546aa76a5 → 91adde7fa8fa9188fd5cf9ae8e5d331b  sau nb 1672.9 s (46.3% TTL), còn 1937.1 s tới hết hạn; ID spiffe://nt2205.lab/ns/edge/sa/gateway khớp=True
+  2026-12-10T06:03:21.764Z  xoay #4   serial 91adde7fa8fa9188fd5cf9ae8e5d331b → 522609c213420720409501308bf78ab1  sau nb 1665.8 s (46.1% TTL), còn 1944.2 s tới hết hạn; ID spiffe://nt2205.lab/ns/edge/sa/gateway khớp=True
+  2026-12-10T06:30:19.212Z  xoay #5   serial 522609c213420720409501308bf78ab1 → 495c095bd4c3b22dd1d190762d425d03  sau nb 1628.2 s (45.1% TTL), còn 1981.8 s tới hết hạn; ID spiffe://nt2205.lab/ns/edge/sa/gateway khớp=True
+
+order-svc / order-svc-84b756c7bf-r2dps (wk-01)
+  2026-12-10T04:46:01.725Z  cấp lần đầu  serial e33289e1d137ed917d20f5d4933fee32  nb 2026-12-10T04:45:51.000Z  na 2026-12-10T05:46:01.000Z
+  2026-12-10T05:13:44.947Z  xoay #1   serial e33289e1d137ed917d20f5d4933fee32 → 84e12dd86a1edbb10989e935f2244307  sau nb 1673.9 s (46.4% TTL), còn 1936.1 s tới hết hạn; ID spiffe://nt2205.lab/ns/shop/sa/order-svc khớp=True
+  2026-12-10T05:41:47.946Z  xoay #2   serial 84e12dd86a1edbb10989e935f2244307 → 6d5ca4994fd0a69248c17048bcbca9dd  sau nb 1693.9 s (46.9% TTL), còn 1916.1 s tới hết hạn; ID spiffe://nt2205.lab/ns/shop/sa/order-svc khớp=True
+  2026-12-10T06:09:31.419Z  xoay #3   serial 6d5ca4994fd0a69248c17048bcbca9dd → f15bfda1cda1dc4ae007ceadfad55e66  sau nb 1674.4 s (46.4% TTL), còn 1935.6 s tới hết hạn; ID spiffe://nt2205.lab/ns/shop/sa/order-svc khớp=True
+
+payment-svc / payment-svc-00001-deployment-68cf6b6d9d-6dt95 (wk-01)
+  2026-12-10T06:31:04.874Z  cấp lần đầu  serial 93534dc8ae7be9bbe8a8de3ec5db3587  nb 2026-12-10T06:30:54.000Z  na 2026-12-10T07:31:04.000Z
+
+report-svc / report-svc-5757646b59-hqb7n (wk-01)
+  2026-12-10T04:12:13.738Z  cấp lần đầu  serial 4d4b7f08ebea5111c28b73c42f69fa75  nb 2026-12-10T04:12:03.000Z  na 2026-12-10T05:12:13.000Z
+  2026-12-10T04:40:09.908Z  xoay #1   serial 4d4b7f08ebea5111c28b73c42f69fa75 → eb14fa327fa8745c50256747c8004fb4  sau nb 1686.9 s (46.7% TTL), còn 1923.1 s tới hết hạn; ID spiffe://nt2205.lab/ns/shop/sa/report-svc khớp=True
+  2026-12-10T05:07:34.019Z  xoay #2   serial eb14fa327fa8745c50256747c8004fb4 → 77096958cf13ddf5c2e58297d7106522  sau nb 1655.0 s (45.9% TTL), còn 1955.0 s tới hết hạn; ID spiffe://nt2205.lab/ns/shop/sa/report-svc khớp=True
+  2026-12-10T05:35:17.725Z  xoay #3   serial 77096958cf13ddf5c2e58297d7106522 → 459523d39ac2cb4d571dfd73c213b498  sau nb 1673.7 s (46.4% TTL), còn 1936.3 s tới hết hạn; ID spiffe://nt2205.lab/ns/shop/sa/report-svc khớp=True
+  2026-12-10T06:03:36.833Z  xoay #4   serial 459523d39ac2cb4d571dfd73c213b498 → a077d9d034af4193ec3650b0452c0c4e  sau nb 1709.8 s (47.4% TTL), còn 1900.2 s tới hết hạn; ID spiffe://nt2205.lab/ns/shop/sa/report-svc khớp=True
+  2026-12-10T06:31:34.873Z  xoay #5   serial a077d9d034af4193ec3650b0452c0c4e → 376019784a58ef7c59dab5a5002dfca7  sau nb 1688.9 s (46.8% TTL), còn 1921.1 s tới hết hạn; ID spiffe://nt2205.lab/ns/shop/sa/report-svc khớp=True
+
+sts / sts-c8758f99-48dmg (wk-02)
+  2026-12-10T04:51:35.466Z  cấp lần đầu  serial 2ba0f49929b4c01cccc4f2ca5afc079b  nb 2026-12-10T04:51:25.000Z  na 2026-12-10T05:51:35.000Z
+  2026-12-10T05:18:59.330Z  xoay #1   serial 2ba0f49929b4c01cccc4f2ca5afc079b → 7d4fdbd4dfd32e6f8ea00170f99118b  sau nb 1654.3 s (45.8% TTL), còn 1955.7 s tới hết hạn; ID spiffe://nt2205.lab/ns/security/sa/sts khớp=True
+  2026-12-10T05:46:56.754Z  xoay #2   serial 7d4fdbd4dfd32e6f8ea00170f99118b → f201de844a4d2a8c7502e30cb359b083  sau nb 1687.8 s (46.8% TTL), còn 1922.2 s tới hết hạn; ID spiffe://nt2205.lab/ns/security/sa/sts khớp=True
+  2026-12-10T06:15:02.915Z  xoay #3   serial f201de844a4d2a8c7502e30cb359b083 → b67c81f0b9fc5d1ea55e813905c3bb06  sau nb 1696.9 s (47.0% TTL), còn 1913.1 s tới hết hạn; ID spiffe://nt2205.lab/ns/security/sa/sts khớp=True
+
+16 lần xoay trên 4 pod; tỷ lệ TTL lúc xoay min 0.451 / max 0.478; mọi serial mới khác serial cũ: True; mọi ID khớp registry: True

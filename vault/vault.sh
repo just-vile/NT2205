@@ -6,6 +6,8 @@
 #   bash vault/vault.sh unseal    # make unseal: dùng 3/5 mảnh
 #   bash vault/vault.sh pki       # pki_int: CSR trong Vault → Root offline (SoftHSM2, WSL) ký → nạp chain → kiểm tra
 #   bash vault/vault.sh root-shell < script.sh   # chạy script vault CLI với root token TẠM (generate-root, thu hồi sau khi chạy)
+#   bash vault/vault.sh tls       # GĐ2: chứng chỉ server từ pki_int → Secret vault-tls → listener TLS 1.3 → unseal
+#   bash vault/vault.sh spire     # GĐ2: Kubernetes auth + policy spire-upstream (chỉ pki_int/root/sign-intermediate)
 #
 # Không có root token thường trực: mỗi lần cần quyền root, script tạo token mới bằng generate-root
 # (cần 3 mảnh unseal, OTP do Vault sinh) và thu hồi nó ngay sau khi dùng (05-architecture §9 bước 2).
@@ -211,13 +213,74 @@ cmd_verify() {
   echo "Bằng chứng: $out"
 }
 
+# GĐ2 — chứng chỉ server cho listener TLS của Vault, do chính pki_int cấp (EC P-256, 90 ngày).
+# Khóa riêng đi: Vault → stdout của kubectl exec → bộ nhớ laptop → SSH → stdin của kubectl apply (Secret).
+cmd_tls() {
+  local res
+  res="$(cmd_root_shell <<'EOF'
+vault write pki_int/roles/vault-server \
+  allowed_domains="vault,vault.security,vault.security.svc,vault.security.svc.cluster.local,vault-0.vault-internal,vault-0.vault-internal.security.svc,vault-0.vault-internal.security.svc.cluster.local" \
+  allow_bare_domains=true allow_subdomains=false allow_glob_domains=false allow_localhost=true \
+  allow_ip_sans=true allowed_uri_sans="" server_flag=true client_flag=false \
+  key_type=ec key_bits=256 max_ttl=2160h no_store=false >/dev/null
+vault write -format=json pki_int/issue/vault-server common_name=vault.security.svc \
+  alt_names="vault,vault.security,vault.security.svc.cluster.local,vault-0.vault-internal,vault-0.vault-internal.security.svc,localhost" \
+  ip_sans=127.0.0.1 ttl=2160h > /tmp/v.json
+echo "-----NT2205 BEGIN JSON-----"; cat /tmp/v.json; echo "-----NT2205 END JSON-----"; rm -f /tmp/v.json
+EOF
+)"
+  local js; js="$(extract JSON <<<"$res")"
+  [[ -n "$js" ]] || { echo "Không cấp được chứng chỉ server cho Vault" >&2; exit 1; }
+  # Secret: tls.crt = leaf + Intermediate, tls.key, ca.crt = Root offline.
+  { JS="$js" ROOTCA="$(cat "$CERTS/root-ca.crt")" py "
+import json,os,base64
+d=json.loads(os.environ['JS'])['data']
+b=lambda s: base64.b64encode(s.encode()).decode()
+crt=d['certificate'].strip()+'\n'+d['issuing_ca'].strip()+'\n'
+print('apiVersion: v1\nkind: Secret\ntype: kubernetes.io/tls\nmetadata: {name: vault-tls, namespace: security, labels: {nt2205.lab/generated: vault-tls}}')
+print('data:\n  tls.crt: '+b(crt)+'\n  tls.key: '+b(d['private_key'].strip()+'\n')+'\n  ca.crt: '+b(os.environ['ROOTCA'].strip()+'\n'))
+import sys; print('serial '+d['serial_number']+' exp '+str(d['expiration']), file=sys.stderr)
+"; } | s 'kubectl apply -f -'
+  unset js res
+  echo "== helm upgrade vault với overlay TLS, khởi động lại vault-0 (OnDelete) rồi unseal"
+  (cd "$ROOT" && tar -czf - platform) | s 'mkdir -p ~/nt2205 && tar -xzf - -C ~/nt2205'
+  s 'bash ~/nt2205/platform/deploy.sh vault' | tail -3
+  s 'kubectl -n security delete pod vault-0 --wait=true && sleep 5 && kubectl -n security wait --for=jsonpath={.status.phase}=Running pod/vault-0 --timeout=5m'
+  for _ in $(seq 1 20); do [[ -n "$(status_json)" ]] && break; sleep 3; done
+  cmd_unseal
+  echo "== kiểm tra listener: TLS 1.3, chain về Root offline"
+  s 'kubectl -n security exec vault-0 -- sh -c "echo | timeout 5 openssl s_client -connect 127.0.0.1:8200 -CAfile /vault/userconfig/vault-tls/ca.crt -tls1_3 2>/dev/null | grep -E \"Protocol|Verify return|subject=|issuer=\" || true"' || true
+  vexec vault status | grep -E "Sealed|Version" || true
+}
+
+# GĐ2 — cấu hình Vault cho SPIRE UpstreamAuthority: Kubernetes auth + policy chỉ ký CA SPIRE.
+cmd_spire() {
+  { echo 'cat > /tmp/spire-upstream.hcl <<"HCL"'; cat "$ROOT/vault/policies/spire-upstream.hcl"; echo 'HCL'
+    cat <<'EOF'
+vault auth list -format=json | grep -q '"kubernetes/"' || vault auth enable -path=kubernetes -description="SA token (TokenReview) - chi SPIRE Server" kubernetes
+# Vault chạy trong cụm: dùng SA token + CA của chính pod để gọi TokenReview (ClusterRoleBinding system:auth-delegator).
+vault write auth/kubernetes/config kubernetes_host="https://kubernetes.default.svc:443"
+vault policy write spire-upstream /tmp/spire-upstream.hcl && rm -f /tmp/spire-upstream.hcl
+# Token Vault ngắn hạn, không gia hạn quá 1 giờ; SPIRE đăng nhập lại bằng token SA mới khi cần.
+vault write auth/kubernetes/role/spire-server \
+  bound_service_account_names=spire-server bound_service_account_namespaces=spire-server \
+  audience=vault alias_name_source=serviceaccount_name \
+  token_policies=spire-upstream token_ttl=15m token_max_ttl=1h token_no_default_policy=true
+vault read -format=json auth/kubernetes/role/spire-server | sed -n '/"data"/,/^}/p' | grep -E "bound_|audience|token_(policies|ttl|max_ttl)"
+vault policy read spire-upstream
+EOF
+  } | cmd_root_shell
+}
+
 case "${1:-}" in
   status) cmd_status ;;
+  tls) cmd_tls ;;
+  spire) cmd_spire ;;
   init) cmd_init ;;
   unseal) cmd_unseal ;;
   pki) cmd_pki ;;
   verify) cmd_verify ;;
   root-shell) cmd_root_shell ;;
   revoke-roots) cmd_revoke_roots ;;
-  *) sed -n '2,10p' "$0"; exit 2 ;;
+  *) sed -n '2,12p' "$0"; exit 2 ;;
 esac

@@ -10,7 +10,7 @@ PKI   := bash pki/root-ca.sh
 endif
 
 .PHONY: help lab-up lab-down lab-status lab-ip ssh-config tfvars gd0-check \
-        infra-init infra-plan infra-apply infra-destroy fmt deploy unseal test
+        infra-init infra-plan infra-apply infra-destroy fmt deploy unseal test         vault-tls vault-spire probe-image spire gd2-verify gd2-tests gd2-measure gd2-rotation
 
 help:
 	@grep -E '^[a-z0-9-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -68,7 +68,25 @@ pki-verify:    ## openssl verify Root → Intermediate đang dùng trong Vault
 	bash vault/vault.sh verify
 p0-smoke:      ## Luồng đặt hàng baseline P0 + minh họa điểm yếu, ghi bằng chứng
 	bash services/p0/smoke.sh
-rebuild:       ## Xóa cụm rồi dựng lại từ đầu: k3s-reset → k3s → deploy → vault → pki → p0-smoke
+rebuild:       ## Xóa cụm rồi dựng lại từ đầu: k3s-reset → k3s → deploy → vault → pki → tls → SPIRE → smoke
 	bash scripts/cluster.sh rebuild
+
+# ---- GĐ2: identity plane (SPIRE), Track A/B
+vault-tls:     ## Chứng chỉ server Vault từ pki_int → listener TLS 1.3 (khởi động lại + unseal)
+	bash vault/vault.sh tls
+vault-spire:   ## Vault Kubernetes auth + policy spire-upstream (chỉ pki_int/root/sign-intermediate)
+	bash vault/vault.sh spire
+probe-image:   ## Build svid-probe (+ biến thể alt), nạp vào containerd wk-01/wk-02
+	bash scripts/gd2.sh image
+spire:         ## helm install SPIRE (Server/Agent/CSI/OIDC) + ClusterSPIFFEID + identity probe
+	bash scripts/cluster.sh deploy spire probes
+gd2-verify:    ## SPIFFE ID từng service, chain Root→Vault→SPIRE→SVID, OIDC/JWT, Vault scope → docs/GD2/evidence/
+	bash scripts/gd2.sh verify
+gd2-tests:     ## Track A (5 replica/2 node) + pod lạ/sai SA/sai image không nhận SVID
+	bash scripts/gd2.sh track-a && bash scripts/gd2.sh negative
+gd2-measure:   ## Track B: thời gian cấp SVID khi pod start (10 lần) + cold start Knative (8 lần)
+	bash scripts/gd2.sh latency 10 && bash scripts/gd2.sh coldstart 8
+gd2-rotation:  ## Gom sự kiện xoay vòng SVID (cần probe chạy ≥ 1 giờ) rồi xuất evidence/D2_credential_lifecycle.csv
+	bash scripts/gd2.sh rotation && bash scripts/gd2.sh csv
 test:          ## (GĐ3+) pytest + opa test
 	@echo "Chưa hiện thực — GĐ3"; exit 1

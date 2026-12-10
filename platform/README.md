@@ -12,5 +12,11 @@
 | Loki, Alloy, Prometheus, Grafana | `grafana/*`, `prometheus-community/prometheus` | [observability/](observability/) | wk-02 |
 | Knative Serving + Kourier | `knative-operator/knative-operator` + KnativeServing CR | [knative/](knative/) | wk-01 |
 | Baseline P0 | — | [../services/p0/k8s/p0.yaml](../services/p0/k8s/p0.yaml) | wk-01 |
+| SPIRE Server + controller manager + OIDC Discovery (GĐ2) | `spiffe/spire` + `spiffe/spire-crds` | [spire/values.yaml](spire/values.yaml), PV datastore [spire/datastore-pv.yaml](spire/datastore-pv.yaml) | cp-01 |
+| SPIRE Agent + SPIFFE CSI driver (GĐ2) | (cùng chart) | như trên | cả 3 node |
+| ClusterSPIFFEID 5 service (GĐ2) | — | [identities/cluster-spiffe-ids.yaml](identities/cluster-spiffe-ids.yaml) | — |
+| Identity probe 5 service (GĐ2) | — | [../services/svid-probe/k8s/probes.yaml](../services/svid-probe/k8s/probes.yaml) | wk-01, sts ở wk-02 |
 
 Mật khẩu (DB, admin Keycloak, admin Grafana, API key P0) sinh ngẫu nhiên lúc deploy, chỉ nằm trong Kubernetes Secret (k3s mã hóa Secret trong datastore). `identities/` chứa `registry.yaml` (chốt GĐ0) và `ClusterSPIFFEID` (GĐ2).
+
+Thứ tự phụ thuộc: `spire` cần Vault đã unseal, `pki_int` đã có Intermediate, listener TLS (`make vault-tls`) và Kubernetes auth (`make vault-spire`). Vault tự chọn overlay [vault/values-tls.yaml](vault/values-tls.yaml) khi Secret `security/vault-tls` tồn tại.

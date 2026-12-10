@@ -9,6 +9,8 @@
 | `make pki-intermediate` | `pki_int`: CSR (khóa EC P-256 `internal`) → Root offline ký → `set-signed` → URL CRL/AIA → leaf thử name constraints → `openssl verify` |
 | `bash vault/vault.sh root-shell < x.sh` | Chạy script vault CLI với root token **tạm** (generate-root bằng 3 mảnh + OTP do Vault sinh, giải mã trên laptop), token tự thu hồi khi script kết thúc |
 | `bash vault/vault.sh revoke-roots` | Thu hồi mọi root token còn sót |
+| `make vault-tls` (GĐ2) | Role `pki_int/roles/vault-server` → chứng chỉ server EC P-256 90 ngày → Secret `vault-tls` → listener TLS 1.3 → khởi động lại `vault-0` và unseal |
+| `make vault-spire` (GĐ2) | Kubernetes auth + role `spire-server` (SA `spire-server/spire-server`, audience `vault`, token 15 phút, không policy `default`) + policy [policies/spire-upstream.hcl](policies/spire-upstream.hcl) |
 
 Không có root token thường trực. Vault 2.x bắt xác thực cho `sys/generate-root` (CVE-2026-5807), nên [platform/vault/values.yaml](../platform/vault/values.yaml) đặt `enable_unauthenticated_access = ["generate-root"]`; đánh đổi ghi ở [docs/GD1/README.md](../docs/GD1/README.md).
 

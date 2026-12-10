@@ -1,0 +1,58 @@
+# D2_credential_lifecycle.csv — 56 dòng → D:/MSc/2026-2027_Sem1/Cryptography/project/code/evidence/D2_credential_lifecycle.csv
+
+## deploy / svid_issued: 2 dòng
+  node wk-01 (gateway, report-svc):
+    svid_fetch_ms      (thư viện sẵn sàng → có SVID)      n= 2 min=  2867.9 p50=  2894.1 p95=  2917.6 max=  2920.2 mean=  2894.1
+    proc_to_svid_ms    (tiến trình bắt đầu → có SVID)     n= 2 min=  4863.5 p50=  4924.9 p95=  4980.3 max=  4986.4 mean=  4924.9
+    create_to_svid_ms  (pod được tạo → có SVID, ±1 s)     —
+    attempts (Workload API trả PermissionDenied trước khi entry tới Agent, mỗi lần cách 200 ms) n= 2 min=    15.0 p50=    15.0 p95=    15.0 max=    15.0 mean=    15.0
+  ID khớp registry: 2/2
+
+## knative_cold_start / svid_issued: 8 dòng
+  node wk-01 (payment-svc):
+    svid_fetch_ms      (thư viện sẵn sàng → có SVID)      n= 8 min=  1890.8 p50=  3937.9 p95=  6664.3 max=  7027.7 mean=  4093.6
+    proc_to_svid_ms    (tiến trình bắt đầu → có SVID)     n= 8 min=  2806.1 p50=  4842.2 p95=  7588.1 max=  7938.0 mean=  5008.8
+    create_to_svid_ms  (pod được tạo → có SVID, ±1 s)     n= 8 min=  3316.0 p50=  5536.5 p95=  8038.5 max=  8168.0 mean=  5687.1
+    request_total_ms   (request đầu tiên khi scale từ 0)  n= 8 min=  3613.0 p50=  5725.5 p95=  8441.5 max=  8682.0 mean=  5887.8
+    attempts (Workload API trả PermissionDenied trước khi entry tới Agent, mỗi lần cách 200 ms) n= 8 min=    10.0 p50=    20.0 p95=    33.2 max=    35.0 mean=    20.8
+  ID khớp registry: 8/8
+
+## negative / fetch_denied: 4 dòng
+  rogue-csi         rogue  sa=default      → no_svid FetchX509SvidError: Error fetching X.509 SVID: Could not process response from t
+  shop-default-sa   shop   sa=default      → no_svid FetchX509SvidError: Error fetching X.509 SVID: Could not process response from t
+  shop-fake-label   shop   sa=report-svc   → no_svid FetchX509SvidError: Error fetching X.509 SVID: Could not process response from t
+  pay-wrong-image   shop   sa=payment-svc  → no_svid FetchX509SvidError: Error fetching X.509 SVID: Could not process response from t
+
+## negative / fetch_ok: 1 dòng
+  pay-right-image   shop   sa=payment-svc  → svid spiffe://nt2205.lab/ns/shop/sa/payment-svc
+
+## pod_start / svid_issued: 20 dòng
+  node wk-01 (order-svc):
+    svid_fetch_ms      (thư viện sẵn sàng → có SVID)      n=10 min=    23.6 p50=  3610.3 p95=  6092.3 max=  6176.1 mean=  3675.9
+    proc_to_svid_ms    (tiến trình bắt đầu → có SVID)     n=10 min=   914.2 p50=  4492.0 p95=  6968.7 max=  7038.9 mean=  4559.1
+    create_to_svid_ms  (pod được tạo → có SVID, ±1 s)     n=10 min=  1844.0 p50=  5118.0 p95=  7621.3 max=  7768.0 mean=  5249.8
+    attempts (Workload API trả PermissionDenied trước khi entry tới Agent, mỗi lần cách 200 ms) n=10 min=     1.0 p50=    18.5 p95=    30.5 max=    31.0 mean=    18.8
+  node wk-02 (sts):
+    svid_fetch_ms      (thư viện sẵn sàng → có SVID)      n=10 min=   648.9 p50=  3310.7 p95=  5582.0 max=  5589.6 mean=  3355.4
+    proc_to_svid_ms    (tiến trình bắt đầu → có SVID)     n=10 min=  2181.3 p50=  4834.9 p95=  7131.3 max=  7152.4 mean=  4886.2
+    create_to_svid_ms  (pod được tạo → có SVID, ±1 s)     n=10 min=  2081.0 p50=  5063.5 p95=  7239.5 max=  7465.0 mean=  4982.6
+    attempts (Workload API trả PermissionDenied trước khi entry tới Agent, mỗi lần cách 200 ms) n=10 min=     4.0 p50=    17.0 p95=    28.0 max=    28.0 mean=    17.2
+  ID khớp registry: 20/20
+
+## rotation / svid_rotated: 16 dòng
+  rotation_after_nb_s  n=16 min=  1628.2 p50=  1674.2 p95=  1713.8 max=  1725.6 mean=  1677.2
+  rotation_frac_ttl    n=16 min=   0.451 p50=   0.464 p95=   0.475 max=   0.478 mean=   0.465
+  serial đổi: 16/16; ID khớp: 16/16
+
+## track_a / svid_issued: 5 dòng
+  node wk-01 (order-svc):
+    svid_fetch_ms      (thư viện sẵn sàng → có SVID)      n= 2 min=  3887.0 p50=  3919.8 p95=  3949.2 max=  3952.5 mean=  3919.8
+    proc_to_svid_ms    (tiến trình bắt đầu → có SVID)     n= 2 min=  5183.4 p50=  5213.4 p95=  5240.5 max=  5243.5 mean=  5213.4
+    create_to_svid_ms  (pod được tạo → có SVID, ±1 s)     n= 2 min=  5873.0 p50=  5873.0 p95=  5873.0 max=  5873.0 mean=  5873.0
+    attempts (Workload API trả PermissionDenied trước khi entry tới Agent, mỗi lần cách 200 ms) n= 2 min=    20.0 p50=    20.0 p95=    20.0 max=    20.0 mean=    20.0
+  node wk-02 (order-svc):
+    svid_fetch_ms      (thư viện sẵn sàng → có SVID)      n= 3 min=  6263.2 p50=  6507.2 p95=  6548.7 max=  6553.3 mean=  6441.2
+    proc_to_svid_ms    (tiến trình bắt đầu → có SVID)     n= 3 min=  8445.8 p50=  8962.0 p95=  8999.7 max=  9003.9 mean=  8803.9
+    create_to_svid_ms  (pod được tạo → có SVID, ±1 s)     n= 3 min=  9345.0 p50=  9361.0 p95=  9371.8 max=  9373.0 mean=  9359.7
+    attempts (Workload API trả PermissionDenied trước khi entry tới Agent, mỗi lần cách 200 ms) n= 3 min=    31.0 p50=    32.0 p95=    32.0 max=    32.0 mean=    31.7
+  ID khớp registry: 5/5

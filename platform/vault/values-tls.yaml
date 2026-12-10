@@ -1,0 +1,31 @@
+# Overlay TLS cho Vault (GĐ2, làm sớm so với kế hoạch GĐ5). deploy.sh chỉ dùng file này khi Secret
+# security/vault-tls đã tồn tại (tạo bằng `make vault-tls` sau khi pki_int đã có Intermediate),
+# vì chứng chỉ server do chính pki_int cấp: lần dựng đầu tiên Vault vẫn phải chạy HTTP.
+#
+# Lý do làm ở GĐ2: SPIRE Server đăng nhập Vault bằng service account token (Kubernetes auth) để xin
+# ký CA. Token đó cho phép xin ký CA SPIRE mới, tức là in được SVID bất kỳ trong nt2205.lab; không được
+# đi qua VXLAN (flannel, không mã hóa) giữa cp-01 và wk-02 ở dạng rõ.
+global:
+  tlsDisable: false
+server:
+  extraVolumes:
+    - type: secret
+      name: vault-tls          # mount tại /vault/userconfig/vault-tls
+  extraEnvironmentVars:
+    # vault CLI trong pod (vault.sh dùng kubectl exec) tin Root CA offline; chứng chỉ có IP SAN 127.0.0.1.
+    VAULT_CACERT: /vault/userconfig/vault-tls/ca.crt
+  standalone:
+    config: |-
+      ui = true
+      disable_mlock = true
+      enable_unauthenticated_access = ["generate-root"]
+      listener "tcp" {
+        address         = "[::]:8200"
+        cluster_address = "[::]:8201"
+        tls_cert_file   = "/vault/userconfig/vault-tls/tls.crt"
+        tls_key_file    = "/vault/userconfig/vault-tls/tls.key"
+        tls_min_version = "tls13"
+      }
+      storage "file" {
+        path = "/vault/data"
+      }

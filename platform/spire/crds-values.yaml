@@ -1,0 +1,2 @@
+# spiffe/spire-crds: giữ mặc định (CRD ClusterSPIFFEID, ClusterStaticEntry, ClusterFederatedTrustDomain).
+{}
