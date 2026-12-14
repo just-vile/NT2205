@@ -1,0 +1,14 @@
+# gitleaks (AT-14, scripts/gd5.sh secrets): luật mặc định + allowlist cho dương tính giả ĐÃ XEM XÉT.
+# Mỗi mục khớp CẢ DÒNG văn bản mô tả (không phải giá trị bí mật). Thêm mục mới phải ghi lý do.
+title = "nt2205 gitleaks"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "generic-api-key bắt nhầm cụm từ mô tả trong tài liệu (không phải khóa)"
+regexTarget = "line"
+regexes = [
+  '''authenticated-but-unauthorized''',   # README.md: tên lớp kiểm thử AT-08
+  '''gitleaks/trufflehog''',              # docs/GD0/traceability.csv TR-16: tên công cụ quét
+]

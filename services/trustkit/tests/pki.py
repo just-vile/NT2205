@@ -22,6 +22,7 @@ ORDER = "spiffe://nt2205.lab/ns/shop/sa/order-svc"
 PAYMENT = "spiffe://nt2205.lab/ns/shop/sa/payment-svc"
 REPORT = "spiffe://nt2205.lab/ns/shop/sa/report-svc"
 GATEWAY = "spiffe://nt2205.lab/ns/edge/sa/gateway"
+STS = "spiffe://nt2205.lab/ns/security/sa/sts"
 
 
 def _now():
@@ -86,6 +87,28 @@ class Authority:
              .add_extension(x509.SubjectAlternativeName([x509.UniformResourceIdentifier(i) for i in ids]),
                             critical=False))
         return b.sign(self.ca_key, hashes.SHA256()), key
+
+    def server_cert(self, dns: list[str], *, ip: str | None = "127.0.0.1"):
+        """Chứng chỉ server DNS do "Vault" Intermediate (pki_int) ký trực tiếp — như Vault/OPA/Keycloak thật.
+        Trả (chain PEM leaf+intermediate, key PEM)."""
+        import ipaddress
+        from cryptography.hazmat.primitives import serialization as ser
+        key = ec.generate_private_key(ec.SECP256R1())
+        san = [x509.DNSName(d) for d in dns] + ([x509.IPAddress(ipaddress.ip_address(ip))] if ip else [])
+        cert = (x509.CertificateBuilder().subject_name(_name(dns[0])).issuer_name(self.inter.subject)
+                .public_key(key.public_key()).serial_number(x509.random_serial_number())
+                .not_valid_before(_now() - dt.timedelta(minutes=1)).not_valid_after(_now() + dt.timedelta(days=1))
+                .add_extension(x509.BasicConstraints(ca=False, path_length=None), critical=True)
+                .add_extension(x509.KeyUsage(True, False, True, False, False, False, False, False, False), critical=True)
+                .add_extension(x509.ExtendedKeyUsage([ExtendedKeyUsageOID.SERVER_AUTH]), critical=False)
+                .add_extension(x509.SubjectKeyIdentifier.from_public_key(key.public_key()), critical=False)
+                .add_extension(x509.AuthorityKeyIdentifier.from_issuer_public_key(self.int_key.public_key()),
+                               critical=False)
+                .add_extension(x509.SubjectAlternativeName(san), critical=False)
+                .sign(self.int_key, hashes.SHA256()))
+        chain = b"".join(c.public_bytes(ser.Encoding.PEM) for c in (cert, self.inter))
+        kpem = key.private_bytes(ser.Encoding.PEM, ser.PrivateFormat.PKCS8, ser.NoEncryption())
+        return chain, kpem
 
     def svid(self, spiffe_id: str, *, bundle=None, **kw) -> Svid:
         cert, key = self.leaf(spiffe_id, **kw)

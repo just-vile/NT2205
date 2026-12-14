@@ -1,16 +1,32 @@
 # codecentric/keycloakx — Keycloak 26.x (image chính thức quay.io/keycloak/keycloak), CSDL PostgreSQL.
-# Realm nt2205 nạp ở GĐ4 (keycloak/realm-nt2205.json, --import-realm).
 # Mật khẩu admin bootstrap sinh ngẫu nhiên lúc deploy, chỉ nằm trong Secret keycloak-admin.
+#
+# GĐ4:
+# - Chỉ HTTPS :8443 (chứng chỉ pki_int từ Secret keycloak-tls, vault/vault.sh tls-svc keycloak), HTTP tắt.
+#   Cổng quản trị :9000 (health/metrics) theo HTTPS luôn; kubelet probe không kiểm chứng chỉ.
+# - hostname cố định → issuer https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205 (registry.yaml).
+# - Không có reverse proxy phía trước: proxy.enabled=false để Keycloak không tin header Forwarded/X-Forwarded-*.
+# - Realm nt2205 nạp từ ConfigMap keycloak-realm (keycloak/realm-nt2205.json, --import-realm, chỉ lần đầu: realm
+#   đã có thì bỏ qua). Mật khẩu user demo là placeholder ${NT2205_PW_*}, thế bằng env từ Secret keycloak-users.
 image:
   tag: "26.8.1"
 command:
   - "/opt/keycloak/bin/kc.sh"
   - "start"
-  - "--http-port=8080"
-  - "--hostname-strict=false"
+  - "--import-realm"
+  - "--http-enabled=false"
+  - "--https-port=8443"
+  - "--https-certificate-file=/opt/keycloak/conf/tls/tls.crt"
+  - "--https-certificate-key-file=/opt/keycloak/conf/tls/tls.key"
+  - "--https-protocols=TLSv1.3"
+  - "--hostname=https://keycloak-keycloakx-http.security.svc:8443"
+  - "--hostname-backchannel-dynamic=false"
 http:
   relativePath: "/"
   managementRelativePath: "/"
+  internalScheme: HTTPS
+proxy:
+  enabled: false
 database:
   vendor: postgres
   hostname: pg-rw.data.svc
@@ -26,8 +42,22 @@ extraEnv: |
     valueFrom: {secretKeyRef: {name: keycloak-admin, key: username}}
   - name: KC_BOOTSTRAP_ADMIN_PASSWORD
     valueFrom: {secretKeyRef: {name: keycloak-admin, key: password}}
+  - name: NT2205_PW_ALICE
+    valueFrom: {secretKeyRef: {name: keycloak-users, key: alice}}
+  - name: NT2205_PW_BOB
+    valueFrom: {secretKeyRef: {name: keycloak-users, key: bob}}
+  - name: NT2205_PW_CAROL
+    valueFrom: {secretKeyRef: {name: keycloak-users, key: carol}}
   - name: JAVA_OPTS_KC_HEAP
     value: "-XX:MaxRAMPercentage=65 -XX:InitialRAMPercentage=25"
+extraVolumes: |
+  - name: tls
+    secret: {secretName: keycloak-tls, defaultMode: 0440, items: [{key: tls.crt, path: tls.crt}, {key: tls.key, path: tls.key}]}
+  - name: realm
+    configMap: {name: keycloak-realm}
+extraVolumeMounts: |
+  - {name: tls, mountPath: /opt/keycloak/conf/tls, readOnly: true}
+  - {name: realm, mountPath: /opt/keycloak/data/import, readOnly: true}
 nodeSelector:
   nt2205.lab/role: security
 tolerations:

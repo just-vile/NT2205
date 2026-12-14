@@ -65,9 +65,10 @@ def _config(app, port: int, ssl_context=None) -> uvicorn.Config:
     return uvicorn.Config(PeerExpiryMiddleware(app), **kw)
 
 
-def run(listeners: list[tuple], on_started=None) -> None:
+def run(listeners: list[tuple], on_started=None, on_shutdown=None) -> None:
     """listeners = [(app, port, ssl_context | None), ...] — chạy tất cả trong một event loop.
-    on_started() được gọi khi MỌI listener đã bind (readiness chỉ báo sẵn sàng sau đó)."""
+    on_started() được gọi (trong event loop) khi MỌI listener đã bind (readiness chỉ báo sẵn sàng sau đó).
+    on_shutdown: coroutine function chạy sau khi mọi listener đã dừng (GĐ5: điểm neo cuối, thu hồi token Vault)."""
 
     async def main():
         servers = [_Server(_config(app, port, ctx)) for app, port, ctx in listeners]
@@ -87,5 +88,8 @@ def run(listeners: list[tuple], on_started=None) -> None:
                 on_started()
 
         await asyncio.gather(started(), *(s.serve() for s in servers))
+        if on_shutdown is not None:
+            with contextlib.suppress(Exception):
+                await asyncio.wait_for(on_shutdown(), timeout=8)
 
     asyncio.run(main())

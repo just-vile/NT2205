@@ -7,13 +7,13 @@
 | Thư mục | Nội dung | Giai đoạn |
 |---|---|---|
 | [infra/](infra/) | Terraform (state local): VPC, security group, 3 EC2 với IMDSv2 bắt buộc; `cloud-init/` | GĐ0, GĐ1 |
-| [scripts/](scripts/) | `lab.sh` (bash) / `lab.ps1` (Windows): bật/tắt, ssh_config, cập nhật IP, kiểm tra GĐ0; `cluster.sh` (GĐ1); `gd2.sh` + `gd2/` (kiểm tra và đo GĐ2); `gd3.sh` + `gd3/` (image, test dương/âm GĐ3) | GĐ0–GĐ3 |
-| [platform/](platform/) | Helm values (gồm `spire/`); `identities/registry.yaml` (SPIFFE ID đã chốt), `cluster-spiffe-ids.yaml` | GĐ0–GĐ2 |
+| [scripts/](scripts/) | `lab.sh` (bash) / `lab.ps1` (Windows): bật/tắt, ssh_config, cập nhật IP, kiểm tra GĐ0; `cluster.sh` (GĐ1); `gd2.sh` + `gd2/` (kiểm tra và đo GĐ2); `gd3.sh` + `gd3/` (image, test dương/âm GĐ3); `gd4.sh` + `gd4/` (test phân quyền/ủy quyền, D4/D5); `gd5.sh` + `gd5/` (test khóa/secret/audit, D6, dashboard) | GĐ0–GĐ5 |
+| [platform/](platform/) | Helm values (gồm `spire/`); `identities/registry.yaml` (SPIFFE ID đã chốt), `cluster-spiffe-ids.yaml`; `postgres/shop.sql` (CSDL shop, nhóm quyền); `observability/dashboards/` (Grafana) | GĐ0–GĐ5 |
 | [pki/](pki/) | Root CA offline (SoftHSM2) và ký Intermediate | GĐ1 |
-| [vault/](vault/) | `setup.sh`, policy HCL | GĐ1, GĐ5 |
-| [keycloak/](keycloak/) | Realm export | GĐ4 |
-| [services/](services/) | baseline P0, `svid-probe` (GĐ2), `trustkit` + order/payment/report-svc + gateway (GĐ3), sts | GĐ1–GĐ5 |
-| [policies/](policies/) | Rego + `opa test` | GĐ4 |
+| [vault/](vault/) | `vault.sh`, `setup.sh` (JWT auth bằng JWT-SVID, Transit `sts-signing`/`payments-kek`/`audit-anchor-*`, Database engine), policy HCL | GĐ1, GĐ4, GĐ5 |
+| [keycloak/](keycloak/) | Realm nt2205 (JSON nạp + JSON export đã làm sạch) | GĐ4 |
+| [services/](services/) | baseline P0, `svid-probe` (GĐ2), `trustkit` + order/payment/report-svc + gateway (GĐ3), PEP + sts RFC 8693 (GĐ4), envelope AES-256-GCM, credential DB động, audit có chuỗi băm (GĐ5) | GĐ1–GĐ5 |
+| [policies/](policies/) | Rego có version + `opa test` + manifest | GĐ4 |
 | [tests/](tests/) | pytest AT-01 … AT-15 | GĐ2–GĐ6 |
 | [bench/](bench/) | k6 | GĐ6 |
 | [evidence/](evidence/) | CSV D1–D9 | GĐ2–GĐ7 |
@@ -84,6 +84,44 @@ make gd3-rotation   # pod sống ≥ 30 phút: SVID xoay, SSLContext nạp lại
 
 Báo cáo GĐ3: [docs/GD3/README.md](docs/GD3/README.md).
 
+## Phân quyền và ủy quyền (GĐ4)
+
+Cần GĐ3. OPA (Rego có version) quyết định ai gọi được gì; PEP trong trustkit fail-closed; sts đổi token Keycloak lấy
+token ủy quyền RFC 8693 (ES256 ký bằng Vault Transit, TTL 2 phút, gắn chứng chỉ bên gọi).
+
+```bash
+make test             # opa test + opa check --strict + manifest policy + pytest trustkit (225 sau GĐ5)
+make gd4-platform     # Vault Transit/JWT auth, chứng chỉ pki_int OPA/Keycloak/gateway, OPA + policy, Keycloak realm
+make images && make gd4-deploy   # 5 service (thêm sts), image ghim digest
+make gd4-verify       # user → gateway(:9443) → order-svc → sts → payment-svc, 2 đường
+make gd4-tests        # AT-08 authenticated-but-unauthorized, AT-10, AT-11 → evidence/D4_authz.csv, D5_delegation.csv
+make gd4-failclosed   # AT-09: OPA 0 pod / bị chặn mạng → mọi request bị từ chối
+make realm-export     # realm đang chạy → keycloak/realm-nt2205.export.json (đã làm sạch)
+```
+
+Báo cáo GĐ4: [docs/GD4/README.md](docs/GD4/README.md).
+
+## Khóa, secret và audit (GĐ5)
+
+Cần GĐ4. Service đăng nhập Vault bằng JWT-SVID; payment-svc mã hóa envelope AES-256-GCM (DEK theo bản ghi, KEK
+`payments-kek` trong Transit, không rời Vault); mỗi service dùng user PostgreSQL động 15 phút; log JSON có chuỗi băm
+SHA-256 + điểm neo Ed25519 (Transit) đẩy về Loki; dashboard Grafana `nt2205-gd5`.
+
+```bash
+make gd5-platform     # cert PostgreSQL, CSDL shop + vault_admin, vault/setup.sh, Loki/Alloy/Grafana + dashboard
+make images && make gd5-deploy
+make gd5-verify       # luồng dương: wrap/unwrap, DB chỉ có ciphertext
+make gd5-tests        # AT-12: report-svc (và mọi service khác) không dùng được payments-kek
+make gd5-tamper       # AT-12b: sửa/hoán đổi ciphertext, wDEK, tenant trong DB
+make gd5-dbcreds      # thu hồi lease DB → user bị DROP, service tự xin credential mới
+make rotate-kek       # xoay KEK → Job rewrap → retire phiên bản cũ
+make gd5-audit        # kiểm chuỗi băm + điểm neo từ Loki, đối chiếu Vault audit, thử sửa log
+make gd5-secrets      # AT-14: gitleaks repo/lịch sử/image + kiểm kê Secret trong cụm
+make gd5-disk gd5-dashboard gd5-report   # CHK-EBS, 19 panel qua Grafana API, evidence/D6_key_use.csv
+```
+
+Báo cáo GĐ5: [docs/GD5/README.md](docs/GD5/README.md).
+
 ## Lệnh hằng ngày
 
 | Việc | Có make | Không có make (Windows) |
@@ -95,10 +133,10 @@ Báo cáo GĐ3: [docs/GD3/README.md](docs/GD3/README.md).
 | SSH | `ssh -F infra/ssh_config cp-01` (hoặc `wk-01`, `wk-02`) | như bên trái |
 | Unseal Vault sau khi bật | `make unseal` | `bash vault/vault.sh unseal` |
 | kubectl | — | `bash scripts/cluster.sh kubectl get pods -A` |
-| Grafana / Keycloak / Vault UI | — | `bash scripts/cluster.sh forward grafana` (hoặc `keycloak`, `vault`, `prometheus`) |
+| Grafana / Keycloak / Vault UI | — | `bash scripts/cluster.sh forward grafana` (hoặc `keycloak` → https://localhost:8443, `vault`, `prometheus`) |
 
 Tắt lab khi không làm việc: 3 máy chạy liên tục tốn khoảng 0,37 USD/giờ (xem kế hoạch, mục chi phí).
 
 ## Bí mật
 
-Không có bí mật nào trong repo. `.gitignore` chặn `access-key`, `*.key`, `*.pem`, `*.tfstate`, `*.tfvars`, `unseal*`, `infra/ssh_config`. Khóa Root CA và mảnh unseal Vault chỉ nằm trên laptop, không bao giờ lên AWS.
+Không có bí mật nào trong repo (realm Keycloak chỉ có placeholder `${NT2205_PW_*}`; mật khẩu user demo nằm ở Secret `security/keycloak-users`). `.gitignore` chặn `access-key`, `*.key`, `*.pem`, `*.tfstate`, `*.tfvars`, `unseal*`, `infra/ssh_config`. Khóa Root CA và mảnh unseal Vault chỉ nằm trên laptop, không bao giờ lên AWS.

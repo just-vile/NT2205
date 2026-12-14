@@ -1,0 +1,57 @@
+# GĐ4 — kiểm thử policy + thư viện — 2026-12-14T02:56:31Z
+
+## opa test (openpolicyagent/opa:1.19.0)
+data.nt2205.authz_test.test_gateway_cannot_call_payment_directly: PASS (11.048084ms)
+/policies/nt2205/authz_test.rego:55:
+data.nt2205.authz_test.test_gateway_creates_order_with_user_token: PASS (37.275744ms)
+/policies/nt2205/authz_test.rego:280:
+data.nt2205.authz_test.test_missing_resource_denied: PASS (21.069461ms)
+/policies/nt2205/authz_test.rego:168:
+data.nt2205.authz_test.test_no_token: PASS (20.382346ms)
+/policies/nt2205/authz_test.rego:183:
+data.nt2205.authz_test.test_actor_must_equal_authenticated_caller: PASS (20.955268ms)
+/policies/nt2205/authz_test.rego:247:
+data.nt2205.authz_test.test_at11_scope_not_delegable: PASS (42.250411ms)
+/policies/nt2205/authz_test.rego:305:
+data.nt2205.authz_test.test_system_main_is_decision: PASS (21.220507ms)
+/policies/nt2205/authz_test.rego:173:
+data.nt2205.authz_test.test_token_not_verified: PASS (20.868611ms)
+/policies/nt2205/authz_test.rego:193:
+data.nt2205.authz_test.test_scope_insufficient: PASS (16.862894ms)
+/policies/nt2205/authz_test.rego:198:
+data.nt2205.authz_test.test_subject_missing: PASS (11.95046ms)
+/policies/nt2205/authz_test.rego:178:
+data.nt2205.authz_test.test_verified_flag_must_be_boolean_true: PASS (23.367881ms)
+/policies/nt2205/authz_test.rego:274:
+data.nt2205.authz_test.test_empty_input_denied: PASS (3.693383ms)
+/policies/nt2205/authz_test.rego:152:
+data.nt2205.authz_test.test_route_forward_only_payments_prefix: PASS (4.640121ms)
+/policies/nt2205/authz_test.rego:188:
+data.nt2205.authz_test.test_actor_missing: PASS (18.685824ms)
+/policies/nt2205/authz_test.rego:93:
+data.nt2205.authz_test.test_at08_report_svc_post_payments_denied: PASS (6.92898ms)
+/policies/nt2205/authz_test.rego:295:
+data.nt2205.authz_test.test_decision_shape: PASS (33.051302ms)
+/policies/nt2205/authz_test.rego:132:
+data.nt2205.authz_test.test_unknown_caller: PASS (12.429309ms)
+/policies/nt2205/authz_test.rego:266:
+data.nt2205.authz_test.test_only_order_svc_may_exchange: PASS (26.167648ms)
+/policies/nt2205/authz_test.rego:105:
+data.nt2205.authz_test.test_only_order_svc_may_create_payments: PASS (41.400472ms)
+/policies/nt2205/authz_test.rego:252:
+data.nt2205.authz_test.test_at11_wrong_audience: PASS (67.861906ms)
+/policies/nt2205/authz_test.rego:137:
+data.nt2205.authz_test.test_exact_id_no_prefix: PASS (29.095831ms)
+/policies/nt2205/authz_test.rego:115:
+data.nt2205.authz_test.test_report_svc_has_no_business_permission: PASS (56.907934ms)
+--------------------------------------------------------------------------------
+PASS: 38/38
+
+## opa check --strict
+ok
+
+## policies/manifest.json khớp nội dung Rego
+policy_version 1.0.0 sha256 a50e4719e781c993078ff08d6c9427c46a2d9e502f0da4c6eafcc6de97c93fe8 — khớp manifest (2 file: authz.rego, main.rego)
+
+## pytest trustkit (image Linux)
+179 passed, 1 warning in 6.03s

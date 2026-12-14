@@ -6,6 +6,8 @@
 #   bash platform/deploy.sh vault keycloak  # chỉ một số thành phần
 #
 # Thành phần: namespaces secrets cnpg postgres vault keycloak opa observability knative p0 spire probes services
+#             (policies: chỉ nạp lại policy Rego vào OPA — GĐ4; dashboards: chỉ cập nhật dashboard Grafana — GĐ5;
+#              postgres: GĐ5 thêm chứng chỉ server pki_int — cần Secret data/pg-server-tls, vault.sh tls-svc postgres)
 #             (identities: chỉ áp lại ClusterSPIFFEID; services: GĐ3, cần image đã nạp — scripts/gd3.sh images)
 # (spire cần Vault đã unseal + pki_int + vault.sh tls/spire; khi dựng mới, rebuild gọi spire sau bước PKI)
 set -euo pipefail
@@ -56,6 +58,8 @@ c_secrets() {
   # Keycloak (ns security) cần cùng mật khẩu DB: chép từ ns data.
   put_secret security pg-keycloak Opaque username=keycloak "password=$(secret_get data pg-keycloak password)"
   has_secret security keycloak-admin || put_secret security keycloak-admin Opaque username=admin "password=$(gen)"
+  # GĐ4: mật khẩu user demo của realm nt2205 (thế vào placeholder ${NT2205_PW_*} lúc --import-realm).
+  has_secret security keycloak-users || put_secret security keycloak-users Opaque "alice=$(gen)" "bob=$(gen)" "carol=$(gen)"
   has_secret observability grafana-admin || put_secret observability grafana-admin Opaque admin-user=admin "admin-password=$(gen)"
   # Baseline P0: API key tĩnh dùng chung + connection string DB tĩnh, đưa vào biến môi trường.
   if ! has_secret p0 p0-env; then
@@ -71,7 +75,14 @@ c_cnpg() {
 
 c_postgres() {
   log "PostgreSQL (Cluster pg, ns data)"
-  retry kubectl apply -f "$HERE/postgres/cluster.yaml"
+  if has_secret data pg-server-tls; then
+    echo "  chứng chỉ server: Secret pg-server-tls (pki_int, GĐ5)"
+    retry kubectl apply -f "$HERE/postgres/cluster.yaml"
+  else
+    # Dựng mới: Vault/pki_int chưa có → tạm dùng CA tự sinh của CNPG; gd5 platform cấp chứng chỉ rồi áp lại.
+    echo "  chưa có Secret data/pg-server-tls → CA tự sinh của CNPG (chạy vault.sh tls-svc postgres rồi deploy postgres)"
+    retry bash -c "sed '/^  certificates:/,/serverCASecret/d' '$HERE/postgres/cluster.yaml' | kubectl apply -f -"
+  fi
   kubectl -n data wait --for=condition=Ready cluster/pg --timeout=10m
 }
 
@@ -87,21 +98,75 @@ c_vault() {
 }
 
 c_keycloak() {
-  log "Keycloak ($KEYCLOAK_CHART)"
+  log "Keycloak ($KEYCLOAK_CHART) — HTTPS pki_int, realm nt2205 (keycloak/realm-nt2205.json)"
+  has_secret security keycloak-tls || { echo "thiếu Secret security/keycloak-tls: chạy vault/vault.sh tls-svc keycloak" >&2; return 1; }
+  has_secret security keycloak-users || c_secrets
+  kubectl -n security create configmap keycloak-realm --from-file=realm-nt2205.json="$REPO/keycloak/realm-nt2205.json" \
+    --dry-run=client -o yaml | kubectl apply -f - >/dev/null
   helm_up keycloak codecentric/keycloakx "$KEYCLOAK_CHART" security "$HERE/keycloak/values.yaml" --wait --timeout 12m
 }
 
 c_opa() {
   log "OPA + kube-mgmt ($OPA_CHART)"
-  helm_up opa opa/opa-kube-mgmt "$OPA_CHART" security "$HERE/opa/values.yaml" --wait --timeout 5m
+  local tls=() tmp
+  if has_secret security opa-tls; then
+    # Chứng chỉ server từ pki_int (vault.sh tls-svc opa). File tạm chỉ đọc được bởi user hiện tại, xóa ngay.
+    tmp="$(mktemp -d)"; chmod 700 "$tmp"
+    secret_get security opa-tls 'ca\.crt' > "$tmp/ca.crt"
+    secret_get security opa-tls 'tls\.crt' > "$tmp/tls.crt"
+    (umask 077; secret_get security opa-tls 'tls\.key' > "$tmp/tls.key")
+    tls=(--set generateCerts=false --set-file CA="$tmp/ca.crt" --set-file cert="$tmp/tls.crt" --set-file key="$tmp/tls.key")
+    echo "  TLS: Secret opa-tls (pki_int)"
+  fi
+  helm_up opa opa/opa-kube-mgmt "$OPA_CHART" security "$HERE/opa/values.yaml" "${tls[@]}" --wait --timeout 5m
+  [[ -n "${tmp:-}" ]] && rm -rf "$tmp"
+  # Secret đổi không làm pod khởi động lại: ép rollout khi chứng chỉ trong pod khác Secret.
+  kubectl -n security rollout restart deployment/opa-opa-kube-mgmt >/dev/null
+  kubectl -n security rollout status deployment/opa-opa-kube-mgmt --timeout=5m
+  c_policies
+}
+
+c_policies() {
+  # GĐ4: policy Rego (không gồm *_test.rego) → ConfigMap có nhãn policy=rego; kube-mgmt nạp vào OPA và ghi
+  # trạng thái vào chú thích openpolicyagent.org/kube-mgmt-status.
+  log "Policy OPA (policies/nt2205)"
+  local ver digest
+  ver="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["policy_version"])' "$REPO/policies/manifest.json")"
+  digest="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["sha256"])' "$REPO/policies/manifest.json")"
+  kubectl -n security create configmap nt2205-authz \
+    --from-file=authz.rego="$REPO/policies/nt2205/authz.rego" --from-file=main.rego="$REPO/policies/nt2205/main.rego" \
+    --dry-run=client -o yaml \
+    | kubectl label --local -f - openpolicyagent.org/policy=rego app.kubernetes.io/part-of=nt2205 -o yaml \
+    | kubectl annotate --local -f - "nt2205.lab/policy-version=$ver" "nt2205.lab/policy-sha256=$digest" -o yaml \
+    | kubectl apply -f - >/dev/null
+  for _ in $(seq 1 30); do
+    st="$(kubectl -n security get configmap nt2205-authz -o jsonpath='{.metadata.annotations.openpolicyagent\.org/kube-mgmt-status}' 2>/dev/null)"
+    [[ "$st" == *'"status":"ok"'* ]] && break; sleep 2
+  done
+  echo "  nt2205-authz policy_version=$ver sha256=${digest:0:16}… kube-mgmt-status=$st"
+  [[ "$st" == *'"status":"ok"'* ]]
+}
+
+c_dashboards() {
+  # GĐ5: dashboard Grafana trong repo → ConfigMap (Grafana đọc qua dashboardProviders, không sửa được trong UI)
+  kubectl -n observability create configmap grafana-dashboards-nt2205 \
+    $(for f in "$HERE"/observability/dashboards/*.json; do printf -- '--from-file=%s ' "$f"; done) \
+    --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+  echo "  dashboards: $(ls "$HERE"/observability/dashboards/*.json | xargs -n1 basename | tr '\n' ' ')"
 }
 
 c_observability() {
   log "Loki / Alloy / Prometheus / Grafana"
+  kubectl create namespace observability --dry-run=client -o yaml | kubectl apply -f - >/dev/null
+  c_dashboards
   helm_up loki grafana/loki "$LOKI_CHART" observability "$HERE/observability/loki-values.yaml" --wait --timeout 10m
   helm_up prometheus prometheus-community/prometheus "$PROMETHEUS_CHART" observability "$HERE/observability/prometheus-values.yaml" --wait --timeout 10m
   helm_up grafana grafana/grafana "$GRAFANA_CHART" observability "$HERE/observability/grafana-values.yaml" --wait --timeout 10m
-  helm_up alloy grafana/alloy "$ALLOY_CHART" observability "$HERE/observability/alloy-values.yaml" --wait --timeout 5m
+  # Checksum cấu hình làm annotation pod: đổi config → pod mới (hot-reload của config-reloader treo khi bản cũ lỗi,
+  # và một component lỗi làm đứt cả đường log → không dựa vào reload).
+  helm_up alloy grafana/alloy "$ALLOY_CHART" observability "$HERE/observability/alloy-values.yaml" --wait --timeout 5m \
+    --set-string "controller.podAnnotations.nt2205\.lab/config-sha256=$(sha256sum "$HERE/observability/alloy-values.yaml" | cut -c1-16)"
+  kubectl -n observability rollout status deployment/alloy --timeout=5m
 }
 
 c_knative() {
@@ -135,27 +200,23 @@ c_identities() {
 }
 
 c_probes() {
-  # Từ GĐ3 chỉ còn probe của sts (service thật ở GĐ4); order/payment/report-svc, gateway: c_services.
-  log "Identity probe (GĐ2) — chỉ sts"
-  python3 - "$REPO/services/svid-probe/k8s/probes.yaml" <<'PY' | kubectl apply -f -
-import sys
-docs = open(sys.argv[1], encoding="utf-8").read().split("\n---\n")
-print("\n---\n".join(d for d in docs if "namespace: security" in d))
-PY
+  # GĐ2 identity probe. Từ GĐ4 cả 5 workload là service thật (c_services) — không còn gì để áp dụng.
+  log "Identity probe (GĐ2) — đã thay hết bằng service thật (GĐ3/GĐ4), bỏ qua"
 }
 
 c_services() {
-  log "GĐ3 services: order-svc, report-svc, gateway (Deployment), payment-svc (Knative) — image ghim digest"
-  # Registry (danh tính mong đợi, allowed_callers, route) cho trustkit; service đọc lúc khởi động.
-  for ns in shop edge; do
+  log "Services: order-svc, report-svc, gateway (Deployment), payment-svc (Knative), sts (GĐ4) — image ghim digest"
+  # Registry (danh tính mong đợi, route, PDP, Keycloak, Vault) cho trustkit; service đọc lúc khởi động.
+  for ns in shop edge security; do
     kubectl -n "$ns" create configmap nt2205-registry --from-file=registry.yaml="$HERE/identities/registry.yaml" \
       --dry-run=client -o yaml | kubectl apply -f - >/dev/null
   done
-  kubectl apply -f "$REPO/services/k8s/gd3.yaml"
+  kubectl apply -f "$REPO/services/k8s/gd3.yaml" -f "$REPO/services/k8s/gd4.yaml"
   # Registry có thể đã đổi: khởi động lại để nạp (Knative: revision mới chỉ khi template đổi).
   kubectl -n shop rollout restart deployment/order-svc deployment/report-svc >/dev/null
   kubectl -n edge rollout restart deployment/gateway >/dev/null
-  for d in shop/order-svc shop/report-svc edge/gateway; do
+  kubectl -n security rollout restart deployment/sts >/dev/null
+  for d in security/sts shop/order-svc shop/report-svc edge/gateway; do
     kubectl -n "${d%/*}" rollout status "deployment/${d#*/}" --timeout=5m
   done
   kubectl -n shop wait --for=condition=Ready ksvc/payment-svc --timeout=5m

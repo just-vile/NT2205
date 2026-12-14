@@ -64,9 +64,10 @@ class Caller:
             self._clients[id(ctx)] = c
         return c
 
-    def build(self, route: Route, method: str, path: str, *, json=None, headers=None, sign=True,
-              jwt_audience: str | None = None) -> tuple[dict, bytes]:
-        body = b"" if json is None else jsonlib.dumps(json, separators=(",", ":")).encode()
+    def build(self, route: Route, method: str, path: str, *, json=None, content: bytes | None = None,
+              headers=None, sign=True, jwt_audience: str | None = None) -> tuple[dict, bytes]:
+        body = content if content is not None else b"" if json is None else \
+            jsonlib.dumps(json, separators=(",", ":")).encode()
         h = {k.lower(): v for k, v in (headers or {}).items()}
         if json is not None:
             h["content-type"] = "application/json"

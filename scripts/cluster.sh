@@ -8,7 +8,7 @@
 #   bash scripts/cluster.sh verify       # kiểm tra cụm: node, pod, Knative hello (scale-to-zero), DB TLS
 #   bash scripts/cluster.sh kubectl ...  # kubectl trên cp-01
 #   bash scripts/cluster.sh forward <grafana|keycloak|vault|prometheus> [cổng laptop]   # SSH tunnel
-#   bash scripts/cluster.sh rebuild      # k3s-reset → k3s → image → deploy → vault init/unseal/pki/tls/spire → SPIRE → GĐ3 services → smoke/verify
+#   bash scripts/cluster.sh rebuild      # k3s-reset → k3s → image → deploy → vault init/unseal/pki/tls/spire → SPIRE → GĐ4 vault setup/cert/OPA/Keycloak → services → smoke/verify
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -65,7 +65,7 @@ p0_image() {
 
 push_repo() {
   # Chỉ những thư mục deploy cần; không đẩy infra/, pki/, docs/ (không có bí mật nào trong đó, nhưng không cần).
-  (cd "$ROOT" && tar -czf - platform services policies pki/certs) \
+  (cd "$ROOT" && tar -czf - platform services policies keycloak pki/certs) \
     | s cp-01 'rm -rf ~/nt2205 && mkdir -p ~/nt2205 && tar -xzf - -C ~/nt2205'
 }
 
@@ -123,7 +123,7 @@ forward() {
   case $what in
     grafana)    ns=observability svc=grafana port=80;            lport=${lport:-3000} ;;
     prometheus) ns=observability svc=prometheus-server port=80;  lport=${lport:-9090} ;;
-    keycloak)   ns=security svc=keycloak-keycloakx-http port=80;           lport=${lport:-8080} ;;
+    keycloak)   ns=security svc=keycloak-keycloakx-http port=8443;         lport=${lport:-8443} ;;  # GĐ4: chỉ HTTPS (SAN có localhost)
     vault)      ns=security svc=vault port=8200;                 lport=${lport:-8200} ;;
     *) echo "không biết $what"; exit 2 ;;
   esac
@@ -143,13 +143,16 @@ case "${1:-}" in
     t0=$(date +%s)
     k3s_reset; k3s_install; p0_image; bash "$ROOT/scripts/gd2.sh" image
     # SPIRE cần Vault đã unseal + pki_int + TLS + Kubernetes auth, nên cài sau bước Vault.
-    deploy namespaces secrets cnpg postgres vault keycloak opa observability knative p0
+    deploy namespaces secrets cnpg postgres vault opa observability knative p0
     bash "$ROOT/vault/vault.sh" init; bash "$ROOT/vault/vault.sh" unseal; bash "$ROOT/vault/vault.sh" pki
     bash "$ROOT/vault/vault.sh" tls; bash "$ROOT/vault/vault.sh" spire
     deploy spire probes
+    # GĐ4: Transit sts-signing + JWT auth (cần SPIRE OIDC), chứng chỉ pki_int → OPA TLS + policy, Keycloak HTTPS + realm
+    bash "$ROOT/vault/vault.sh" setup; bash "$ROOT/vault/vault.sh" tls-svc opa keycloak gateway
+    deploy opa keycloak
     # GĐ3: image service (ghim digest) → ClusterSPIFFEID theo digest → service thật
     bash "$ROOT/scripts/gd3.sh" images; deploy identities services
-    bash "$ROOT/services/p0/smoke.sh"; bash "$ROOT/scripts/gd2.sh" verify; bash "$ROOT/scripts/gd3.sh" verify
+    bash "$ROOT/services/p0/smoke.sh"; bash "$ROOT/scripts/gd2.sh" verify; bash "$ROOT/scripts/gd4.sh" verify
     echo "rebuild xong sau $(( $(date +%s) - t0 )) s"
     ;;
   *) sed -n '2,13p' "$0"; exit 2 ;;

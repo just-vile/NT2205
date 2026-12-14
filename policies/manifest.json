@@ -1,0 +1,16 @@
+{
+  "history": [
+    {
+      "policy_version": "1.0.0",
+      "sha256": "a50e4719e781c993078ff08d6c9427c46a2d9e502f0da4c6eafcc6de97c93fe8",
+      "date": "2026-12-14",
+      "note": "GĐ4: ma trận identities.md §3, bảng ủy quyền order-svc→payment-svc, lý do từ chối có thứ tự"
+    }
+  ],
+  "policy_version": "1.0.0",
+  "sha256": "a50e4719e781c993078ff08d6c9427c46a2d9e502f0da4c6eafcc6de97c93fe8",
+  "files": [
+    "authz.rego",
+    "main.rego"
+  ]
+}

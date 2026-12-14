@@ -2,7 +2,7 @@
 # GĐ3 — xác thực service-to-service (Track C: mTLS, Track D: RFC 9421 qua proxy). Chạy trên laptop (Git Bash).
 #
 #   bash scripts/gd3.sh test        # pytest trustkit trong image Linux (docker build --target test)
-#   bash scripts/gd3.sh images      # build 4 image → push GHCR (nếu được) hoặc nạp containerd → ghim digest
+#   bash scripts/gd3.sh images      # build 5 image (GĐ4: + sts) → push GHCR (nếu được) hoặc nạp containerd → ghim digest
 #   bash scripts/gd3.sh deploy      # ClusterSPIFFEID (digest mới) + registry ConfigMap + services/k8s/gd3.yaml
 #   bash scripts/gd3.sh verify      # luồng dương: order→payment mTLS, order→gateway→Kourier→payment (RFC 9421)
 #   bash scripts/gd3.sh negative    # test âm Track C + D (sai ID, hết hạn, sai trust domain, CA tự ký, phát lại, sửa)
@@ -15,7 +15,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SSH_CFG="$ROOT/infra/ssh_config"
 EVID="$ROOT/docs/GD3/evidence"; RAW="$EVID/raw"
 REPO="${GHCR_REPO:-ghcr.io/just-vile}"
-SVCS=(order-svc payment-svc report-svc gateway)
+SVCS=(order-svc payment-svc report-svc gateway sts)   # sts: GĐ4
 mkdir -p "$RAW"
 TS="$(date -u +%Y%m%dT%H%M%SZ)"
 
@@ -49,6 +49,15 @@ cmd_images() {
   if [[ $src == ghcr ]]; then
     for svc in "${SVCS[@]}"; do
       echo "$svc $(docker image inspect "$REPO/nt2205-$svc:gd3" --format '{{index .RepoDigests 0}}')   # GHCR" >> "$tmp/lock"
+    done
+    # Tham chiếu digest từ lần "containerd import" trước (cùng nội dung, khác digest manifest) làm kubelet báo
+    # imageID = digest cũ → selector k8s:container-image (digest GHCR) của payment-svc không khớp, pod không có SVID.
+    # Xóa các tham chiếu nt2205-*@sha256 không còn được ghim (chỉ xóa tên; lớp image dùng chung vẫn giữ).
+    local keep; keep="$(awk '{print $2}' "$tmp/lock" | tr '\n' ' ')"
+    for n in wk-01 wk-02; do
+      s "$n" "for r in \$(sudo k3s ctr -n k8s.io images ls -q | grep -E '^$REPO/nt2205-[a-z-]+@sha256:'); do
+                case ' $keep ' in *\" \$r \"*) ;; *) sudo k3s ctr -n k8s.io images rm \"\$r\" >/dev/null && echo \"   $n: xóa tham chiếu cũ \$r\";; esac
+              done" < /dev/null || true
     done
   else
     echo "CẢNH BÁO: không push được lên GHCR ($(head -c 200 "$tmp/push.err" 2>/dev/null)). Cần: docker login ghcr.io bằng PAT có write:packages."

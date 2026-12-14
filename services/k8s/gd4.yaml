@@ -1,0 +1,59 @@
+# GĐ4 — STS (RFC 8693 token exchange) thay identity probe sts (cùng ns security, SA sts, CSI volume).
+# Image GHIM THEO DIGEST (dòng `image:` do scripts/gd3.sh images → scripts/gd3/pin.py cập nhật từ services/images.lock).
+#
+#   sts  Deployment  :8443 mTLS (POST /token, GET /jwks — PEP OPA)   :8080 health/svid
+#
+# - Không có khóa ký trong pod: chữ ký ES256 do Vault Transit (transit/sign/sts-signing) tạo; pod đăng nhập Vault
+#   bằng JWT-SVID (auth/jwt, role sts, aud "vault"), token Vault sống 10 phút và chỉ có policy sts.
+# - Chạy trên wk-02 (vai trò security) cùng Vault/OPA/Keycloak; không automount token Kubernetes; root FS chỉ đọc.
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: sts, namespace: security}
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sts
+  namespace: security
+  labels: {app.kubernetes.io/name: sts, app.kubernetes.io/part-of: nt2205, app.kubernetes.io/version: gd4}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app.kubernetes.io/name: sts}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: sts, app.kubernetes.io/part-of: nt2205, app.kubernetes.io/version: gd4}
+    spec:
+      serviceAccountName: sts
+      nodeSelector: {nt2205.lab/role: security}
+      tolerations: [{key: nt2205.lab/role, operator: Equal, value: security, effect: NoSchedule}]
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: app
+          image: ghcr.io/just-vile/nt2205-sts@sha256:3e480bc783a2fa05989b37d294061c010133dce6f4f0d6a23c25be6a220f662e
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: SPIFFE_ENDPOINT_SOCKET, value: "unix:///spiffe-workload-api/spire-agent.sock"}
+            - {name: NT2205_REGISTRY, value: /etc/nt2205/registry.yaml}
+            - {name: POD_NAME, valueFrom: {fieldRef: {fieldPath: metadata.name}}}
+            - {name: POD_NAMESPACE, valueFrom: {fieldRef: {fieldPath: metadata.namespace}}}
+            - {name: NODE_NAME, valueFrom: {fieldRef: {fieldPath: spec.nodeName}}}
+            - {name: POD_IP, valueFrom: {fieldRef: {fieldPath: status.podIP}}}
+          ports: [{name: mtls, containerPort: 8443}, {name: http, containerPort: 8080}]
+          readinessProbe: {httpGet: {path: /healthz, port: 8080}, periodSeconds: 2}
+          resources: {requests: {cpu: 20m, memory: 64Mi}, limits: {memory: 256Mi}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: spiffe-workload-api, mountPath: /spiffe-workload-api, readOnly: true}
+            - {name: registry, mountPath: /etc/nt2205, readOnly: true}
+      volumes:
+        - {name: spiffe-workload-api, csi: {driver: csi.spiffe.io, readOnly: true}}
+        - {name: registry, configMap: {name: nt2205-registry}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: sts, namespace: security, labels: {app.kubernetes.io/part-of: nt2205}}
+spec:
+  selector: {app.kubernetes.io/name: sts}
+  ports: [{name: mtls, port: 8443, targetPort: 8443, appProtocol: tls}]

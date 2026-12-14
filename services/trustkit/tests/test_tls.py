@@ -13,8 +13,16 @@ from trustkit.svid import Svid
 from trustkit.tls import ClientContexts, SpiffePeerError, make_context
 
 
-def _deny(events, role):
-    return [e for e in events if e["decision"] == "deny" and e["role"] == role]
+def _deny(events, role, n=1, wait_s=2.0):
+    """Sự kiện từ chối do luồng server ghi — có thể đến SAU khi client đã thấy handshake lỗi: chờ tối đa wait_s
+    cho tới khi có ít nhất n sự kiện."""
+    import time
+    end = time.monotonic() + wait_s
+    while True:
+        out = [e for e in events if e["decision"] == "deny" and e["role"] == role]
+        if len(out) >= n or time.monotonic() >= end:
+            return out
+        time.sleep(0.01)
 
 
 def test_allowed_peer_tls13(ca, server_factory):
@@ -41,7 +49,7 @@ def test_prefix_or_similar_id_is_not_enough(ca, server_factory):
     for evil in (ORDER + "-v2", ORDER + "/extra", "spiffe://nt2205.lab/ns/shop/sa/Order-svc"):
         with pytest.raises((ssl.SSLError, ConnectionError, OSError)):
             connect(client_ctx(ca.svid(evil), PAYMENT), srv.addr)
-    assert [e["reason"] for e in _deny(ev, "server")] == ["spiffe_id_not_allowed"] * 3
+    assert [e["reason"] for e in _deny(ev, "server", n=3)] == ["spiffe_id_not_allowed"] * 3
 
 
 def test_client_rejects_wrong_server_id(ca, server_factory):

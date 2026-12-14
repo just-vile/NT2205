@@ -1,0 +1,431 @@
+{
+  "realm": "nt2205",
+  "displayName": "NT2205 Topic 26 shop",
+  "enabled": true,
+  "sslRequired": "all",
+  "registrationAllowed": false,
+  "resetPasswordAllowed": false,
+  "rememberMe": false,
+  "loginWithEmailAllowed": false,
+  "duplicateEmailsAllowed": false,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "failureFactor": 10,
+  "waitIncrementSeconds": 60,
+  "maxFailureWaitSeconds": 900,
+  "maxDeltaTimeSeconds": 43200,
+  "defaultSignatureAlgorithm": "ES256",
+  "accessTokenLifespan": 300,
+  "accessTokenLifespanForImplicitFlow": 300,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
+  "accessCodeLifespan": 60,
+  "accessCodeLifespanLogin": 1800,
+  "passwordPolicy": "length(16) and notUsername and notEmail",
+  "eventsEnabled": true,
+  "eventsExpiration": 604800,
+  "enabledEventTypes": [
+    "LOGIN",
+    "LOGIN_ERROR",
+    "CODE_TO_TOKEN",
+    "CODE_TO_TOKEN_ERROR",
+    "REFRESH_TOKEN",
+    "REFRESH_TOKEN_ERROR",
+    "LOGOUT"
+  ],
+  "adminEventsEnabled": true,
+  "adminEventsDetailsEnabled": false,
+  "roles": {
+    "realm": [
+      {
+        "name": "customer",
+        "description": "Khách mua hàng: orders:create, payments:create, payments:read"
+      },
+      {
+        "name": "analyst",
+        "description": "Xem báo cáo: reports:read, payments:read"
+      }
+    ]
+  },
+  "defaultRole": {
+    "name": "default-roles-nt2205",
+    "composite": false,
+    "clientRole": false
+  },
+  "clientScopes": [
+    {
+      "name": "nt2205-basic",
+      "description": "sub, preferred_username, tenant (mọi token của realm)",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "consentRequired": false,
+          "config": {
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "lightweight.claim": "false"
+          }
+        },
+        {
+          "name": "username",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "username",
+            "claim.name": "preferred_username",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "tenant",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-attribute-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "tenant",
+            "claim.name": "tenant",
+            "jsonType.label": "String",
+            "multivalued": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "orders:create",
+      "description": "Tạo/đọc đơn hàng của tenant mình (aud order-svc)",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "aud-order-svc",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "spiffe://nt2205.lab/ns/shop/sa/order-svc",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true",
+            "lightweight.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "payments:create",
+      "description": "Cho phép order-svc đổi token để tạo thanh toán thay người dùng (không có aud riêng)",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": []
+    },
+    {
+      "name": "payments:read",
+      "description": "Cho phép đổi token để đọc thanh toán (không có aud riêng)",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": []
+    },
+    {
+      "name": "reports:read",
+      "description": "Đọc báo cáo (aud report-svc)",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "aud-report-svc",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.custom.audience": "spiffe://nt2205.lab/ns/shop/sa/report-svc",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true",
+            "lightweight.claim": "false"
+          }
+        }
+      ]
+    }
+  ],
+  "defaultDefaultClientScopes": [
+    "nt2205-basic"
+  ],
+  "defaultOptionalClientScopes": [],
+  "scopeMappings": [
+    {
+      "clientScope": "orders:create",
+      "roles": [
+        "customer"
+      ]
+    },
+    {
+      "clientScope": "payments:create",
+      "roles": [
+        "customer"
+      ]
+    },
+    {
+      "clientScope": "payments:read",
+      "roles": [
+        "customer",
+        "analyst"
+      ]
+    },
+    {
+      "clientScope": "reports:read",
+      "roles": [
+        "analyst"
+      ]
+    }
+  ],
+  "clients": [
+    {
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "enabled": true,
+      "fullScopeAllowed": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": false,
+      "consentRequired": false,
+      "defaultClientScopes": [
+        "nt2205-basic"
+      ],
+      "optionalClientScopes": [
+        "orders:create",
+        "payments:create",
+        "payments:read",
+        "reports:read"
+      ],
+      "protocolMappers": [],
+      "clientId": "shop-web",
+      "name": "Shop web (Authorization Code + PKCE)",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": [
+        "http://127.0.0.1:8765/callback"
+      ],
+      "webOrigins": [],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://127.0.0.1:8765/",
+        "access.token.signed.response.alg": "ES256",
+        "id.token.signed.response.alg": "ES256",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "use.refresh.tokens": "true"
+      }
+    },
+    {
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "enabled": true,
+      "fullScopeAllowed": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": false,
+      "frontchannelLogout": false,
+      "consentRequired": false,
+      "defaultClientScopes": [
+        "nt2205-basic"
+      ],
+      "optionalClientScopes": [
+        "orders:create",
+        "payments:create",
+        "payments:read",
+        "reports:read"
+      ],
+      "protocolMappers": [],
+      "clientId": "shop-cli",
+      "name": "Shop CLI/test (ROPC — chỉ phòng lab, xem docs/GD4)",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "redirectUris": [],
+      "webOrigins": [],
+      "attributes": {
+        "access.token.signed.response.alg": "ES256",
+        "id.token.signed.response.alg": "ES256",
+        "oauth2.device.authorization.grant.enabled": "false",
+        "use.refresh.tokens": "false"
+      }
+    }
+  ],
+  "users": [
+    {
+      "username": "alice",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "alice@shop.nt2205.lab",
+      "firstName": "Alice",
+      "lastName": "Demo",
+      "attributes": {
+        "tenant": [
+          "t-alpha"
+        ]
+      },
+      "realmRoles": [
+        "customer"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${NT2205_PW_ALICE}",
+          "temporary": false
+        }
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "bob",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "bob@shop.nt2205.lab",
+      "firstName": "Bob",
+      "lastName": "Demo",
+      "attributes": {
+        "tenant": [
+          "t-beta"
+        ]
+      },
+      "realmRoles": [
+        "customer"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${NT2205_PW_BOB}",
+          "temporary": false
+        }
+      ],
+      "requiredActions": []
+    },
+    {
+      "username": "carol",
+      "enabled": true,
+      "emailVerified": true,
+      "email": "carol@shop.nt2205.lab",
+      "firstName": "Carol",
+      "lastName": "Demo",
+      "attributes": {
+        "tenant": [
+          "t-alpha"
+        ]
+      },
+      "realmRoles": [
+        "analyst"
+      ],
+      "credentials": [
+        {
+          "type": "password",
+          "value": "${NT2205_PW_CAROL}",
+          "temporary": false
+        }
+      ],
+      "requiredActions": []
+    }
+  ],
+  "components": {
+    "org.keycloak.keys.KeyProvider": [
+      {
+        "name": "ecdsa-p256",
+        "providerId": "ecdsa-generated",
+        "subComponents": {},
+        "config": {
+          "ecdsaEllipticCurveKey": [
+            "P-256"
+          ],
+          "priority": [
+            "200"
+          ],
+          "active": [
+            "true"
+          ],
+          "enabled": [
+            "true"
+          ]
+        }
+      },
+      {
+        "name": "hmac-hs512",
+        "providerId": "hmac-generated",
+        "subComponents": {},
+        "config": {
+          "algorithm": [
+            "HS512"
+          ],
+          "secretSize": [
+            "64"
+          ],
+          "priority": [
+            "100"
+          ],
+          "active": [
+            "true"
+          ],
+          "enabled": [
+            "true"
+          ]
+        }
+      },
+      {
+        "name": "aes-128",
+        "providerId": "aes-generated",
+        "subComponents": {},
+        "config": {
+          "secretSize": [
+            "16"
+          ],
+          "priority": [
+            "100"
+          ],
+          "active": [
+            "true"
+          ],
+          "enabled": [
+            "true"
+          ]
+        }
+      }
+    ],
+    "org.keycloak.userprofile.UserProfileProvider": [
+      {
+        "providerId": "declarative-user-profile",
+        "subComponents": {},
+        "config": {
+          "kc.user.profile.config": [
+            "{\"attributes\":[{\"name\":\"username\",\"validations\":{\"length\":{\"min\":3,\"max\":64},\"username-prohibited-characters\":{},\"up-username-not-idn-homograph\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false},{\"name\":\"email\",\"validations\":{\"email\":{},\"length\":{\"max\":255}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false},{\"name\":\"firstName\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false},{\"name\":\"lastName\",\"validations\":{\"length\":{\"max\":255},\"person-name-prohibited-characters\":{}},\"permissions\":{\"view\":[\"admin\",\"user\"],\"edit\":[\"admin\"]},\"multivalued\":false},{\"name\":\"tenant\",\"validations\":{\"pattern\":{\"pattern\":\"^t-[a-z0-9-]{1,30}$\",\"error-message\":\"tenant không hợp lệ\"}},\"required\":{\"roles\":[\"admin\"]},\"permissions\":{\"view\":[\"admin\"],\"edit\":[\"admin\"]},\"multivalued\":false}],\"groups\":[]}"
+          ]
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+# GĐ5 — kiểm thử thư viện trustkit — 2026-12-14T07:25:16Z
+
+## pytest trustkit (image Linux)
+225 passed, 1 warning in 6.27s
+
+## kiểm tra cú pháp script GĐ5
+bash -n ok
+py_compile ok

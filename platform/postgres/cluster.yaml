@@ -2,7 +2,10 @@
 # Secret pg-p0 và pg-keycloak (kubernetes.io/basic-auth) do platform/deploy.sh sinh ngẫu nhiên lần đầu.
 # - shop_p0 / p0_app: CSDL của baseline P0 (credential tĩnh trong biến môi trường — chính là điểm yếu cần so sánh).
 # - keycloak: CSDL của Keycloak.
-# GĐ5 thêm role quản trị cho Vault Database engine (credential động) và CSDL shop của kiến trúc mới.
+# GĐ5: CSDL shop + nhóm quyền + vault_admin (platform/postgres/shop.sql, chạy bởi vault/vault.sh setup); user
+#      của service do Vault Database engine tạo/thu hồi (credential động). Chứng chỉ server do pki_int cấp
+#      (vault.sh tls-svc postgres → Secret pg-server-tls, ca.crt = Root offline): service và Vault kiểm
+#      verify-full bằng trust bundle nt2205 thay vì CA tự sinh của CNPG.
 apiVersion: postgresql.cnpg.io/v1
 kind: Cluster
 metadata:
@@ -30,6 +33,9 @@ spec:
       # "host all all all scram-sha-256" mà CNPG thêm vào cuối.
       - hostssl all all 10.42.0.0/16 scram-sha-256
       - hostnossl all all 0.0.0.0/0 reject
+  certificates:
+    serverTLSSecret: pg-server-tls     # leaf + Intermediate (pki_int), CN pg-rw.data.svc
+    serverCASecret: pg-server-tls      # chỉ cần ca.crt (Root offline) khi đã có serverTLSSecret
   bootstrap:
     initdb:
       database: shop_p0

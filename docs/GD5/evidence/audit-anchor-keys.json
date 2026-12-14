@@ -1,0 +1,17 @@
+{
+ "audit-anchor-order-svc": {
+  "1": "rUmLhEF24C4vDP2lpezC8dcGKVZ7oSUxFkZOERD9P8g="
+ },
+ "audit-anchor-payment-svc": {
+  "1": "s0OlOixIPphwEyFk0iEer7LEzQigC/Fr3F4HY89SvyE="
+ },
+ "audit-anchor-report-svc": {
+  "1": "Ys7puW/u+dKZfPPUZP9ktCkhfBHIK2TY66NTWnp9+ms="
+ },
+ "audit-anchor-sts": {
+  "1": "+7EIUD7mckTnqa8Zo7cQ954vzFrbOLKqfQ8KfB9dGr4="
+ },
+ "audit-anchor-gateway": {
+  "1": "0ElB9CjQlYY+UQtlcCbixZFDC1YsWqA/Ido1/xjSvQg="
+ }
+}

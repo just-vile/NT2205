@@ -1,0 +1,21 @@
+{"dashboard": "NT2205 — Khóa, secret và audit (GĐ5)", "uid": "nt2205-gd5", "folder": "NT2205", "provisioned": true, "panels": 19, "version": 3}
+{"panel": 2, "type": "stat", "title": "PEP từ chối (authz deny)", "series": 1, "rows": 288, "sum": 18061.0, "error": null, "has_data": true}
+{"panel": 3, "type": "stat", "title": "Vault từ chối (403)", "series": 1, "rows": 187, "sum": 6536.0, "error": null, "has_data": true}
+{"panel": 4, "type": "stat", "title": "Dùng KEK (wrap/unwrap/rewrap)", "series": 1, "rows": 187, "sum": 11613.0, "error": null, "has_data": true}
+{"panel": 5, "type": "stat", "title": "Credential DB đã cấp", "series": 1, "rows": 198, "sum": 2752.0, "error": null, "has_data": true}
+{"panel": 6, "type": "stat", "title": "Điểm neo audit đã ký", "series": 1, "rows": 197, "sum": 15202.0, "error": null, "has_data": true}
+{"panel": 7, "type": "stat", "title": "Lỗi điểm neo", "series": 1, "rows": 361, "sum": 2594.0, "error": null, "has_data": true}
+{"panel": 9, "type": "timeseries", "title": "Quyết định phân quyền (PEP → OPA)", "series": 2, "rows": 55, "sum": 587.0, "error": null, "has_data": true}
+{"panel": 10, "type": "table", "title": "Từ chối theo SPIFFE ID bên gọi / lý do / policy_version", "series": 18, "rows": 5019, "sum": 18061.0, "error": null, "has_data": true}
+{"panel": 11, "type": "table", "title": "Từ chối xác thực / ủy quyền theo lý do", "series": 30, "rows": 8443, "sum": 22547.0, "error": null, "has_data": true}
+{"panel": 12, "type": "logs", "title": "Sự kiện từ chối gần nhất", "series": 1, "rows": 50, "sum": 0.0, "error": null, "has_data": true}
+{"panel": 14, "type": "timeseries", "title": "Dùng KEK theo thao tác / phiên bản", "series": 22, "rows": 73, "sum": 342.0, "error": null, "has_data": true}
+{"panel": 15, "type": "table", "title": "Vault: request bị từ chối theo role / đường dẫn", "series": 11, "rows": 1889, "sum": 6536.0, "error": null, "has_data": true}
+{"panel": 16, "type": "table", "title": "Vault: request theo role và đường dẫn (mọi kết quả)", "series": 34, "rows": 6499, "sum": 68870.0, "error": null, "has_data": true}
+{"panel": 17, "type": "logs", "title": "Xoay KEK (rotate / rewrap)", "series": 1, "rows": 50, "sum": 0.0, "error": null, "has_data": true}
+{"panel": 19, "type": "table", "title": "User PostgreSQL động đã cấp (Vault database/creds)", "series": 37, "rows": 2752, "sum": 2752.0, "error": null, "has_data": true}
+{"panel": 20, "type": "stat", "title": "Lỗi kết nối DB (xin lại credential)", "series": 1, "rows": 361, "sum": 278.0, "error": null, "has_data": true}
+{"panel": 22, "type": "table", "title": "Điểm neo mới nhất theo service (seq đã neo)", "series": 5, "rows": 973, "sum": 116728.0, "error": null, "has_data": true}
+{"panel": 23, "type": "timeseries", "title": "Số bản ghi audit mỗi phút theo service", "series": 5, "rows": 183, "sum": 2712.0, "error": null, "has_data": true}
+{"panel": 24, "type": "logs", "title": "Điểm neo (luồng audit=anchor)", "series": 1, "rows": 50, "sum": 0.0, "error": null, "has_data": true}
+{"summary": true, "queries": 19, "with_data": 19}

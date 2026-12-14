@@ -1,6 +1,7 @@
 # GĐ3 — thư viện chung của order/payment/report-svc, gateway (image python:3.12-slim, ghim theo digest).
 # trustkit dùng: spiffe (Workload API), cryptography + pyOpenSSL (X.509, path validation), pyjwt (JWT-SVID),
 # http-message-signatures (RFC 9421), httpx (client), uvicorn + starlette (server), PyYAML (registry).
+# GĐ5: psycopg 3 (PostgreSQL, libpq kèm theo bản binary) cho credential DB động.
 spiffe==0.4.0
 grpcio==1.86.0
 protobuf==7.37.0
@@ -16,3 +17,5 @@ anyio==4.16.0
 uvicorn==0.56.0
 starlette==1.10.0
 PyYAML==6.0.4
+psycopg==3.3.10
+psycopg-binary==3.3.10

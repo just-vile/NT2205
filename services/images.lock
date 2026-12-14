@@ -1,5 +1,6 @@
-# GĐ3 — image service ghim theo digest (scripts/gd3.sh images, 2026-12-10T09:06:23Z). Không sửa tay.
-gateway ghcr.io/just-vile/nt2205-gateway@sha256:6d7fca93b32ead16fd3dc460e4ce4f604ed8d0f43c956927b0bfa52461d90206   # containerd import (chưa có trên GHCR)
-order-svc ghcr.io/just-vile/nt2205-order-svc@sha256:646e1712f54269b21a4741e61bd9700e91a8ef78d54c655f79d7e655114a3241   # containerd import (chưa có trên GHCR)
-payment-svc ghcr.io/just-vile/nt2205-payment-svc@sha256:80e76a9ac50653fe6f12119d846b7f0a16ccb9d069e9b77a7935bb9e58b4370f   # containerd import (chưa có trên GHCR)
-report-svc ghcr.io/just-vile/nt2205-report-svc@sha256:35de676e527e3c97736b8daa55db7c627169ff46276caa94af9a1eb4ea6c91e5   # containerd import (chưa có trên GHCR)
+# GĐ3 — image service ghim theo digest (scripts/gd3.sh images, 2026-12-14T07:26:42Z). Không sửa tay.
+gateway ghcr.io/just-vile/nt2205-gateway@sha256:092891d1f7ea1dfcbb000003b2dde6f82a133b756b4770c0ea40058875e9e4ee   # GHCR
+order-svc ghcr.io/just-vile/nt2205-order-svc@sha256:2ac0a68fed9acb0a8678b0e8571279abbdbe060219a3c3182a2093e2b4d443a0   # GHCR
+payment-svc ghcr.io/just-vile/nt2205-payment-svc@sha256:760015e201acc8f9b002bcaebe819520728fd8d1563364fc1be2504cff6b6ed3   # GHCR
+report-svc ghcr.io/just-vile/nt2205-report-svc@sha256:1100776f0e187e43c0fd4fc8aafa51ec2a8826c92b5ac539e387fdf4af31d453   # GHCR
+sts ghcr.io/just-vile/nt2205-sts@sha256:3e480bc783a2fa05989b37d294061c010133dce6f4f0d6a23c25be6a220f662e   # GHCR

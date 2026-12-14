@@ -1,7 +1,7 @@
 [project]
 name = "trustkit"
-version = "0.3.0"
-description = "nt2205 GĐ3: mTLS TLS 1.3 với exact SPIFFE ID, tự nạp lại SVID, RFC 9421 + JWT-SVID"
+version = "0.5.0"
+description = "nt2205: mTLS SPIFFE, RFC 9421, PEP/STS (GĐ4), envelope + DB động + audit chuỗi băm (GĐ5)"
 requires-python = ">=3.12"
 dependencies = [
   "spiffe==0.4.0",
@@ -12,6 +12,7 @@ dependencies = [
   "httpx==0.29.0",
   "uvicorn==0.56.0",
   "PyYAML==6.0.4",
+  "psycopg[binary]==3.3.10",
 ]
 
 [build-system]

@@ -43,6 +43,25 @@ alloy:
       }
       loki.source.kubernetes "pods" {
         targets    = discovery.relabel.pods.output
+        forward_to = [loki.process.nt2205.receiver]
+      }
+      // GĐ5: luồng riêng cho audit. Dòng log giữ NGUYÊN VẸN (chuỗi băm tính trên nội dung dòng), chỉ thêm nhãn:
+      //   audit="anchor"  điểm neo chuỗi băm (Ed25519, Transit audit-anchor-<service>) của 5 service
+      //   audit="vault"   audit device của Vault (JSON, giá trị nhạy cảm đã HMAC; mọi bản ghi có request.remote_address)
+      // (stage.match chỉ nhận chuỗi LogQL trong dấu nháy kép — không dùng backtick)
+      loki.process "nt2205" {
+        stage.match {
+          selector = "{namespace=~\"shop|edge|security\"} |= \"audit_anchor\""
+          stage.static_labels {
+            values = { audit = "anchor" }
+          }
+        }
+        stage.match {
+          selector = "{namespace=\"security\", container=\"vault\"} |= \"remote_address\""
+          stage.static_labels {
+            values = { audit = "vault" }
+          }
+        }
         forward_to = [loki.write.default.receiver]
       }
       loki.write "default" {

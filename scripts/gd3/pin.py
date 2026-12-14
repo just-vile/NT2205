@@ -1,7 +1,7 @@
 """Ghim digest image vào manifest + selector SPIRE + registry, từ services/images.lock.
 
 images.lock: mỗi dòng `<service> <repo>@sha256:<digest>   # nguồn`. Sửa tại chỗ:
-  services/k8s/gd3.yaml                          dòng `image: <repo>@sha256:...`
+  services/k8s/gd3.yaml, services/k8s/gd4.yaml  dòng `image: <repo>@sha256:...` (mỗi service đúng 1 dòng)
   platform/identities/cluster-spiffe-ids.yaml    selector k8s:container-image của payment-svc
   platform/identities/registry.yaml              selectors của payment-svc
 """
@@ -17,14 +17,18 @@ for line in (root / "services/images.lock").read_text(encoding="utf-8").splitlin
         svc, ref = line.split()
         lock[svc] = ref
 
-m = root / "services/k8s/gd3.yaml"
-text = m.read_text(encoding="utf-8")
+manifests = [root / "services/k8s/gd3.yaml", root / "services/k8s/gd4.yaml"]
+texts = {m: m.read_text(encoding="utf-8") for m in manifests if m.exists()}
 for svc, ref in lock.items():
     repo = ref.split("@")[0]
-    text, n = re.subn(rf"(image: ){re.escape(repo)}@sha256:[0-9a-f]{{64}}", rf"\g<1>{ref}", text)
-    if n != 1:
-        sys.exit(f"{m}: {svc}: expected 1 image line, found {n}")
-m.write_text(text, encoding="utf-8", newline="\n")
+    total = 0
+    for m in texts:
+        texts[m], n = re.subn(rf"(image: ){re.escape(repo)}@sha256:[0-9a-f]{{64}}", rf"\g<1>{ref}", texts[m])
+        total += n
+    if total != 1:
+        sys.exit(f"{svc}: expected 1 image line across {[m.name for m in texts]}, found {total}")
+for m, text in texts.items():
+    m.write_text(text, encoding="utf-8", newline="\n")
 
 pay = lock["payment-svc"]
 for f in ("platform/identities/cluster-spiffe-ids.yaml", "platform/identities/registry.yaml"):

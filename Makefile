@@ -11,7 +11,10 @@ endif
 
 .PHONY: help lab-up lab-down lab-status lab-ip ssh-config tfvars gd0-check \
         infra-init infra-plan infra-apply infra-destroy fmt deploy unseal test         vault-tls vault-spire probe-image spire gd2-verify gd2-tests gd2-measure gd2-rotation \
-        images gd3-deploy gd3-verify gd3-tests gd3-rotation gd3-coldwake
+        images gd3-deploy gd3-verify gd3-tests gd3-rotation gd3-coldwake \
+        gd4-platform gd4-deploy gd4-verify gd4-tests gd4-failclosed gd4-report realm-export \
+        gd5-platform gd5-deploy gd5-verify gd5-tests gd5-tamper gd5-dbcreds rotate-kek gd5-audit gd5-secrets \
+        gd5-dashboard gd5-report gd5-disk
 
 help:
 	@grep -E '^[a-z0-9-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -90,7 +93,7 @@ gd2-measure:   ## Track B: thời gian cấp SVID khi pod start (10 lần) + col
 gd2-rotation:  ## Gom sự kiện xoay vòng SVID (cần probe chạy ≥ 1 giờ) rồi xuất evidence/D2_credential_lifecycle.csv
 	bash scripts/gd2.sh rotation && bash scripts/gd2.sh csv
 # ---- GĐ3: xác thực service-to-service (Track C, D)
-images:        ## Build order/payment/report-svc + gateway, push GHCR (hoặc nạp containerd), ghim digest vào manifest + ClusterSPIFFEID
+images:        ## Build order/payment/report-svc + gateway + sts (GĐ4), push GHCR (hoặc nạp containerd), ghim digest vào manifest + ClusterSPIFFEID
 	bash scripts/gd3.sh images
 gd3-deploy:    ## ClusterSPIFFEID (digest mới) + registry ConfigMap + services/k8s/gd3.yaml
 	bash scripts/gd3.sh deploy
@@ -102,5 +105,45 @@ gd3-rotation:  ## Bằng chứng tự nạp lại SVID khi xoay vòng (chạy kh
 	bash scripts/gd3.sh rotation
 gd3-coldwake:  ## Đường mTLS trực tiếp khi payment-svc ở 0 pod (wake qua Kourier rồi thử lại)
 	bash scripts/gd3.sh coldwake
-test:          ## pytest trustkit trong image Linux (GĐ4 thêm opa test)
-	bash scripts/gd3.sh test
+# ---- GĐ4: phân quyền (Track E: OPA/Rego, PEP fail-closed) và ủy quyền (Track F: STS RFC 8693)
+gd4-platform:  ## Vault Transit + JWT auth (sts), chứng chỉ pki_int OPA/Keycloak/gateway, OPA + policy, Keycloak realm
+	bash scripts/gd4.sh platform
+gd4-deploy:    ## Registry v3 + 5 service (sts mới) — image ghim digest
+	bash scripts/gd4.sh deploy
+gd4-verify:    ## Luồng dương user → gateway → order-svc → sts → payment-svc (2 đường) → docs/GD4/evidence/
+	bash scripts/gd4.sh verify
+gd4-tests:     ## AT-08 authenticated-but-unauthorized, AT-10 forward token, AT-11 leo quyền (≈ 4 phút)
+	bash scripts/gd4.sh authz
+gd4-failclosed: ## AT-09: OPA 0 pod / bị chặn mạng → mọi request bị từ chối, rồi khôi phục
+	bash scripts/gd4.sh failclosed
+gd4-report:    ## evidence/D4_authz.csv, evidence/D5_delegation.csv + tái dựng chuỗi gọi
+	bash scripts/gd4.sh report
+# ---- GĐ5: khóa, secret và audit (Track H: Vault JWT-SVID, envelope AES-256-GCM + KEK Transit, DB động, audit)
+gd5-platform:  ## Chứng chỉ PostgreSQL (pki_int), CSDL shop + vault_admin, vault/setup.sh (Transit/JWT/database/audit), Loki/Grafana
+	bash scripts/gd5.sh platform
+gd5-deploy:    ## Registry v4 + 5 service (envelope, DB động, chuỗi băm audit) — image ghim digest
+	bash scripts/gd5.sh deploy
+gd5-verify:    ## Luồng dương: thanh toán mã hóa phong bì, user DB động, report qua view → docs/GD5/evidence/
+	bash scripts/gd5.sh verify
+gd5-tests:     ## AT-12: report-svc/service khác không wrap/unwrap được payments-kek; quyền DB tối thiểu
+	bash scripts/gd5.sh keys
+gd5-tamper:    ## AT-12b: superuser DB sửa ciphertext/wDEK/tenant → không giải được; khôi phục
+	bash scripts/gd5.sh tamper
+gd5-dbcreds:   ## Credential DB động: thu hồi lease payment-svc, service tự xin lại
+	bash scripts/gd5.sh dbcreds
+rotate-kek:    ## Xoay payments-kek: rotate → Job rewrap (payment-svc) → retire phiên bản cũ (kèm kiểm thử trước/sau)
+	bash scripts/gd5.sh rotate-kek
+gd5-audit:     ## Log từ Loki: kiểm chuỗi băm SHA-256 + điểm neo Ed25519, đối chiếu Vault audit, thử sửa/xóa/chèn
+	bash scripts/gd5.sh audit
+gd5-secrets:   ## AT-14: gitleaks repo/lịch sử/image + kiểm kê Secret pod (so với P0)
+	bash scripts/gd5.sh secrets
+gd5-disk:      ## CHK-EBS: đĩa node không chứa khóa CA Root/pki_int/SPIRE, unseal key, token Vault
+	bash scripts/gd5.sh disk
+gd5-dashboard: ## Dashboard Grafana (JSON trong repo) → ConfigMap; kiểm mọi panel có dữ liệu qua Grafana API
+	bash scripts/gd5.sh dashboard
+gd5-report:    ## evidence/D6_key_use.csv + docs/GD5/evidence/summary-*.txt
+	bash scripts/gd5.sh report
+realm-export:  ## Export realm nt2205 đang chạy → keycloak/realm-nt2205.export.json (đã xóa secret/credential/khóa)
+	bash keycloak/realm.sh export
+test:          ## opa test + opa check + manifest policy + pytest trustkit (image Linux)
+	bash scripts/gd4.sh test

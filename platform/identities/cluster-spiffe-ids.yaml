@@ -47,7 +47,7 @@ spec:
   workloadSelectorTemplates:
     - "k8s:ns:shop"
     - "k8s:sa:payment-svc"
-    - "k8s:container-image:ghcr.io/just-vile/nt2205-payment-svc@sha256:80e76a9ac50653fe6f12119d846b7f0a16ccb9d069e9b77a7935bb9e58b4370f"   # = containerStatuses.imageID
+    - "k8s:container-image:ghcr.io/just-vile/nt2205-payment-svc@sha256:760015e201acc8f9b002bcaebe819520728fd8d1563364fc1be2504cff6b6ed3"   # = containerStatuses.imageID
 ---
 apiVersion: spire.spiffe.io/v1alpha1
 kind: ClusterSPIFFEID

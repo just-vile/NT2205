@@ -1,10 +1,15 @@
 # opa/opa-kube-mgmt — OPA (PDP) + sidecar kube-mgmt nạp policy từ ConfigMap có nhãn
-# openpolicyagent.org/policy=rego trong namespace security. Policy Rego viết ở GĐ4 (policies/).
+# openpolicyagent.org/policy=rego trong namespace security. Policy Rego: policies/ (GĐ4), nạp bằng
+# `platform/deploy.sh policies` (ConfigMap nt2205-authz, chú thích policy_version + sha256).
+# GĐ4: chứng chỉ server từ pki_int (Secret security/opa-tls, `vault.sh tls-svc opa`), không dùng CA tự sinh
+# của chart: PEP trong service kiểm chứng chỉ OPA bằng chính trust bundle nt2205.lab (Root offline) +
+# tên DNS opa-opa-kube-mgmt.security.svc. deploy.sh truyền CA/cert/key bằng --set-file khi Secret có sẵn.
 # authz bật (mặc định của chart): API ghi policy/data của OPA chỉ nhận token của kube-mgmt,
 # nên pod khác trong cụm (kể cả rogue) không sửa được policy.
 image:
   tag: "1.19.0"
 useHttps: true
+generateCerts: true   # deploy.sh đặt false + --set-file khi có Secret opa-tls
 authz:
   enabled: true
 mgmt:

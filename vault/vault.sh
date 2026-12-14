@@ -8,6 +8,15 @@
 #   bash vault/vault.sh root-shell < script.sh   # chạy script vault CLI với root token TẠM (generate-root, thu hồi sau khi chạy)
 #   bash vault/vault.sh tls       # GĐ2: chứng chỉ server từ pki_int → Secret vault-tls → listener TLS 1.3 → unseal
 #   bash vault/vault.sh spire     # GĐ2: Kubernetes auth + policy spire-upstream (chỉ pki_int/root/sign-intermediate)
+#   bash vault/vault.sh setup     # GĐ4: vault/setup.sh — Transit sts-signing, JWT auth (JWT-SVID), role sts
+#   bash vault/vault.sh tls-svc opa keycloak gateway   # GĐ4: chứng chỉ server từ pki_int → Secret *-tls
+#   bash vault/vault.sh tls-svc postgres               # GĐ5: chứng chỉ server PostgreSQL (CNPG) từ pki_int
+#   bash vault/vault.sh setup     # GĐ5: + payments-kek, audit-anchor-*, role JWT 5 service, Database engine, audit
+#                                 #      (SKIP_DB=1: không đụng PostgreSQL / database/config)
+#   bash vault/vault.sh rotate-kek [retire]   # GĐ5: transit/keys/payments-kek/rotate; retire = nâng min_decryption_version
+#   bash vault/vault.sh kek-status            # GĐ5: phiên bản payments-kek (latest/min_decryption_version)
+#   bash vault/vault.sh anchor-keys FILE      # GĐ5: khóa CÔNG KHAI Ed25519 audit-anchor-* → JSON (cho bộ kiểm chuỗi)
+#   bash vault/vault.sh lease-revoke ROLE     # GĐ5: thu hồi mọi lease database/creds/ROLE (diễn tập)
 #
 # Không có root token thường trực: mỗi lần cần quyền root, script tạo token mới bằng generate-root
 # (cần 3 mảnh unseal, OTP do Vault sinh) và thu hồi nó ngay sau khi dùng (05-architecture §9 bước 2).
@@ -272,6 +281,129 @@ EOF
   } | cmd_root_shell
 }
 
+# SCRAM-SHA-256 verifier (RFC 5802/7677) tính TRÊN LAPTOP: PostgreSQL chỉ nhận verifier, mật khẩu rõ chỉ đi tới Vault.
+scram_verifier() { P="$1" py "
+import base64,hashlib,hmac,os
+p=os.environ['P'].encode(); salt=os.urandom(16); it=4096
+k=hashlib.pbkdf2_hmac('sha256',p,salt,it,32)
+ck=hmac.new(k,b'Client Key',hashlib.sha256).digest(); sk=hmac.new(k,b'Server Key',hashlib.sha256).digest()
+b=lambda x: base64.b64encode(x).decode()
+print('SCRAM-SHA-256\$%d:%s\$%s:%s' % (it, b(salt), b(hashlib.sha256(ck).digest()), b(sk)))"; }
+
+pg_psql() { s "kubectl -n data exec -i pg-1 -c postgres -- psql -X -q -v ON_ERROR_STOP=1 -P pager=off -d postgres"; }
+
+cmd_setup() {
+  # GĐ4+: vault/setup.sh (Transit, JWT auth, role, GĐ5: Database engine, audit) + vault/policies/*.hcl, root token tạm.
+  local pw="" ver=""
+  if [[ "${SKIP_DB:-0}" != 1 ]]; then
+    echo "== PostgreSQL: CSDL shop, nhóm quyền, vault_admin (platform/postgres/shop.sql)"
+    # Mật khẩu bootstrap ngẫu nhiên: PostgreSQL chỉ nhận SCRAM verifier; Vault nhận mật khẩu rồi rotate-root ngay.
+    pw="$(openssl rand -base64 48 | tr -d '/+=\n' | cut -c1-40)"
+    ver="$(scram_verifier "$pw")"
+    { cat "$ROOT/platform/postgres/shop.sql"; printf "\\\\connect postgres\nALTER ROLE vault_admin PASSWORD '%s';\n" "$ver"; } | pg_psql
+    unset ver
+  fi
+  { echo 'mkdir -p /tmp/nt2205-policies /tmp/nt2205-db && chmod 700 /tmp/nt2205-db'
+    for f in "$ROOT"/vault/policies/*.hcl; do
+      echo "cat > /tmp/nt2205-policies/$(basename "$f") <<'HCL'"; cat "$f"; echo 'HCL'
+    done
+    cat <<'SQL'
+cat > /tmp/nt2205-db/revoke.sql <<'EOS'
+SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE usename = '{{name}}';
+DROP ROLE IF EXISTS "{{name}}";
+EOS
+cat > /tmp/nt2205-db/renew.sql <<'EOS'
+ALTER ROLE "{{name}}" VALID UNTIL '{{expiration}}';
+EOS
+SQL
+    [[ -n "$pw" ]] && printf "printf '%%s' '%s' > /tmp/nt2205-db/bootstrap\n" "$pw"
+    cat "$ROOT/vault/setup.sh"
+    echo 'rm -rf /tmp/nt2205-policies /tmp/nt2205-db'
+  } | cmd_root_shell
+  unset pw
+}
+
+cmd_rotate_kek() {
+  # Xoay KEK: phiên bản mới cho mọi lần bọc sau đó; bản ghi cũ vẫn giải được (min_decryption_version giữ nguyên)
+  # cho tới khi rewrap xong. `retire`: nâng min_decryption_version = latest (chỉ chạy SAU khi rewrap hết).
+  local mode=${1:-rotate}
+  { if [[ $mode == retire ]]; then
+      echo 'L=$(vault read -field=latest_version transit/keys/payments-kek)'
+      echo 'vault write transit/keys/payments-kek/config min_decryption_version=$L min_encryption_version=$L >/dev/null'
+    else
+      echo 'vault write -f transit/keys/payments-kek/rotate >/dev/null'
+    fi
+    echo 'vault read -format=json transit/keys/payments-kek | grep -E "\"(latest_version|min_decryption_version|min_encryption_version|min_available_version)\"" | tr -d " \n"; echo'
+  } | cmd_root_shell
+}
+
+cmd_kek_status() {
+  echo 'vault read -format=json transit/keys/payments-kek | grep -E "\"(latest_version|min_decryption_version|min_encryption_version)\"" | tr -d " \n"; echo' | cmd_root_shell
+}
+
+cmd_anchor_keys() {
+  # Khóa công khai (không bí mật) của mọi phiên bản audit-anchor-* → JSON {key: {version: base64 raw}}.
+  local out=${1:?FILE} res
+  res="$(printf '%s\n' 'echo "-----NT2205 BEGIN KEYS-----"' \
+    'for s in order-svc payment-svc report-svc sts gateway; do echo "== audit-anchor-$s"; vault read -format=json "transit/keys/audit-anchor-$s"; done' \
+    'echo "-----NT2205 END KEYS-----"' | cmd_root_shell)"
+  extract KEYS <<<"$res" | py "
+import json,sys,re
+txt=sys.stdin.read(); out={}
+for name,body in re.findall(r'== (\S+)\n(\{.*?\n\})', txt, re.S):
+    d=json.loads(body)['data']
+    out[name]={str(v):k['public_key'] for v,k in d['keys'].items()}
+json.dump(out, open(sys.argv[1],'w'), indent=1)
+print('khóa công khai:', {k: sorted(v) for k,v in out.items()})" "$out"
+}
+
+cmd_lease_revoke() {
+  local role=${1:?ROLE}
+  printf 'vault lease revoke -prefix database/creds/%s\n' "$role" | cmd_root_shell
+}
+
+# Chứng chỉ server TLS (EC P-256, 90 ngày) từ pki_int cho thành phần không có SVID. Client tin Root offline
+# = trust bundle nt2205.lab, nên service kiểm được bằng chính bundle lấy từ Workload API:
+#   opa      → Secret security/opa-tls       (deploy.sh opa: generateCerts=false, nạp qua --set-file)
+#   keycloak → Secret security/keycloak-tls  (Keycloak --https-certificate-file)
+#   gateway  → Secret edge/gateway-edge-tls  (listener cho client bên ngoài, :9443)
+cmd_tls_svc() {
+  local what=${1:?opa|keycloak|gateway} ns secret role cn alts
+  case $what in
+    opa)      ns=security secret=opa-tls role=opa-server cn=opa-opa-kube-mgmt.security.svc
+              alts="opa-opa-kube-mgmt,opa-opa-kube-mgmt.security,opa-opa-kube-mgmt.security.svc.cluster.local,localhost" ;;
+    keycloak) ns=security secret=keycloak-tls role=keycloak-server cn=keycloak-keycloakx-http.security.svc
+              alts="keycloak-keycloakx-http,keycloak-keycloakx-http.security,keycloak-keycloakx-http.security.svc.cluster.local,localhost" ;;
+    gateway)  ns=edge secret=gateway-edge-tls role=gateway-edge cn=gateway.edge.svc
+              alts="gateway,gateway.edge,gateway.edge.svc.cluster.local,localhost" ;;
+    # GĐ5: PostgreSQL (CNPG Cluster pg) — client (service, Vault) kiểm verify-full bằng Root offline.
+    postgres) ns=data secret=pg-server-tls role=postgres-server cn=pg-rw.data.svc
+              alts="pg-rw,pg-rw.data,pg-rw.data.svc.cluster.local,pg-r,pg-r.data,pg-r.data.svc,pg-r.data.svc.cluster.local,pg-ro,pg-ro.data,pg-ro.data.svc,pg-ro.data.svc.cluster.local,pg-1,localhost" ;;
+    *) echo "tls-svc: opa|keycloak|gateway|postgres" >&2; exit 2 ;;
+  esac
+  local res script
+  script="vault write pki_int/roles/$role allowed_domains=\"$cn,$alts\" \
+  allow_bare_domains=true allow_subdomains=false allow_glob_domains=false allow_localhost=true \
+  allow_ip_sans=true allowed_uri_sans=\"\" server_flag=true client_flag=false \
+  key_type=ec key_bits=256 max_ttl=2160h no_store=false >/dev/null
+vault write -format=json pki_int/issue/$role common_name=$cn alt_names=\"$alts\" ip_sans=127.0.0.1 ttl=2160h > /tmp/t.json
+echo '-----NT2205 BEGIN JSON-----'; cat /tmp/t.json; echo '-----NT2205 END JSON-----'; rm -f /tmp/t.json"
+  res="$(printf '%s\n' "$script" | cmd_root_shell)"
+  local js; js="$(extract JSON <<<"$res")"
+  [[ -n "$js" ]] || { echo "Không cấp được chứng chỉ cho $what" >&2; exit 1; }
+  { JS="$js" ROOTCA="$(cat "$CERTS/root-ca.crt")" NS="$ns" NAME="$secret" py "
+import json,os,base64,sys
+d=json.loads(os.environ['JS'])['data']
+b=lambda s: base64.b64encode(s.encode()).decode()
+crt=d['certificate'].strip()+'\n'+d['issuing_ca'].strip()+'\n'
+print('apiVersion: v1\nkind: Secret\ntype: kubernetes.io/tls')
+print('metadata: {name: %s, namespace: %s, labels: {nt2205.lab/generated: vault-pki-int}}' % (os.environ['NAME'], os.environ['NS']))
+print('data:\n  tls.crt: '+b(crt)+'\n  tls.key: '+b(d['private_key'].strip()+'\n')+'\n  ca.crt: '+b(os.environ['ROOTCA'].strip()+'\n'))
+print('%s: serial %s, het han %s' % (os.environ['NAME'], d['serial_number'], d['expiration']), file=sys.stderr)
+"; } | s 'kubectl apply -f -'
+  unset js res
+}
+
 case "${1:-}" in
   status) cmd_status ;;
   tls) cmd_tls ;;
@@ -282,5 +414,11 @@ case "${1:-}" in
   verify) cmd_verify ;;
   root-shell) cmd_root_shell ;;
   revoke-roots) cmd_revoke_roots ;;
-  *) sed -n '2,12p' "$0"; exit 2 ;;
+  setup) cmd_setup ;;
+  rotate-kek) shift; cmd_rotate_kek "${1:-rotate}" ;;
+  kek-status) cmd_kek_status ;;
+  anchor-keys) shift; cmd_anchor_keys "$@" ;;
+  lease-revoke) shift; cmd_lease_revoke "$@" ;;
+  tls-svc) shift; for w in "$@"; do cmd_tls_svc "$w"; done ;;
+  *) sed -n '2,21p' "$0"; exit 2 ;;
 esac

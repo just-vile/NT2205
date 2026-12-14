@@ -30,3 +30,18 @@ datasources:
         uid: loki
         url: http://loki.observability.svc:3100
         access: proxy
+# GĐ5: dashboard "NT2205 — Khóa, secret và audit" (platform/observability/dashboards/*.json → ConfigMap
+# grafana-dashboards-nt2205, tạo bởi platform/deploy.sh observability). Chỉ đọc trong UI (sửa trong repo).
+dashboardProviders:
+  dashboardproviders.yaml:
+    apiVersion: 1
+    providers:
+      - name: nt2205
+        orgId: 1
+        folder: NT2205
+        type: file
+        disableDeletion: true
+        allowUiUpdates: false
+        options: {path: /var/lib/grafana/dashboards/nt2205}
+dashboardsConfigMaps:
+  nt2205: grafana-dashboards-nt2205
