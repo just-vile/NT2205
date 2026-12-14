@@ -1,0 +1,33 @@
+# Knative Serving + Kourier. Kourier chỉ là Service ClusterIP: không có endpoint công khai,
+# truy cập từ laptop bằng SSH tunnel. Domain: <service>.<namespace>.example (vd payment-svc.shop.example).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: knative-serving
+---
+apiVersion: operator.knative.dev/v1beta1
+kind: KnativeServing
+metadata:
+  name: knative-serving
+  namespace: knative-serving
+spec:
+  version: "${KNATIVE_SERVING_VERSION}"
+  ingress:
+    kourier:
+      enabled: true
+      service-type: ClusterIP
+  config:
+    network:
+      ingress-class: kourier.ingress.networking.knative.dev
+    domain:
+      example: ""
+    features:
+      # GĐ2: cho phép volume CSI inline (csi.spiffe.io) trong PodSpec của Knative Service để payment-svc
+      # nhận socket Workload API của SPIRE Agent. Mặc định Knative webhook từ chối volume loại csi.
+      kubernetes.podspec-volumes-csi: enabled
+      # Downward API (tên pod, node, IP) cho log danh tính; securityContext cấp pod (runAsNonRoot, seccomp).
+      kubernetes.podspec-fieldref: enabled
+      kubernetes.podspec-securitycontext: enabled
+    autoscaler:
+      # Scale-to-zero sau 30 s không có request: đo cold start + cấp SVID (Track B, GĐ2/GĐ6).
+      scale-to-zero-grace-period: 30s

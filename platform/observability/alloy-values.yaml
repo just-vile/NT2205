@@ -1,0 +1,71 @@
+# grafana/alloy — thu log mọi pod qua Kubernetes API (loki.source.kubernetes) và đẩy về Loki.
+# Thay Promtail (Grafana đã ngừng hỗ trợ Promtail từ 03/2026). Một replica dạng Deployment trên wk-02,
+# không cần hostPath /var/log nên chạy được dưới PSA baseline.
+controller:
+  type: deployment
+  replicas: 1
+  nodeSelector:
+    nt2205.lab/role: security
+  tolerations:
+    - {key: nt2205.lab/role, operator: Equal, value: security, effect: NoSchedule}
+alloy:
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {memory: 512Mi}
+  configMap:
+    content: |
+      discovery.kubernetes "pods" {
+        role = "pod"
+      }
+      discovery.relabel "pods" {
+        targets = discovery.kubernetes.pods.targets
+        rule {
+          source_labels = ["__meta_kubernetes_namespace"]
+          target_label  = "namespace"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_name"]
+          target_label  = "pod"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_container_name"]
+          target_label  = "container"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_node_name"]
+          target_label  = "node"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_name", "__meta_kubernetes_pod_label_app"]
+          regex         = "^;*([^;]+)(;.*)?$"
+          target_label  = "app"
+        }
+      }
+      loki.source.kubernetes "pods" {
+        targets    = discovery.relabel.pods.output
+        forward_to = [loki.process.nt2205.receiver]
+      }
+      // GĐ5: luồng riêng cho audit. Dòng log giữ NGUYÊN VẸN (chuỗi băm tính trên nội dung dòng), chỉ thêm nhãn:
+      //   audit="anchor"  điểm neo chuỗi băm (Ed25519, Transit audit-anchor-<service>) của 5 service
+      //   audit="vault"   audit device của Vault (JSON, giá trị nhạy cảm đã HMAC; mọi bản ghi có request.remote_address)
+      // (stage.match chỉ nhận chuỗi LogQL trong dấu nháy kép — không dùng backtick)
+      loki.process "nt2205" {
+        stage.match {
+          selector = "{namespace=~\"shop|edge|security\"} |= \"audit_anchor\""
+          stage.static_labels {
+            values = { audit = "anchor" }
+          }
+        }
+        stage.match {
+          selector = "{namespace=\"security\", container=\"vault\"} |= \"remote_address\""
+          stage.static_labels {
+            values = { audit = "vault" }
+          }
+        }
+        forward_to = [loki.write.default.receiver]
+      }
+      loki.write "default" {
+        endpoint {
+          url = "http://loki.observability.svc:3100/loki/api/v1/push"
+        }
+      }

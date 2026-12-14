@@ -1,0 +1,60 @@
+# GĐ5 — kiểm chuỗi băm audit trên log lấy từ Loki — 2026-12-14T07:33:24+00:00
+dòng Loki: 2865, bản ghi có chuỗi: 2713, chuỗi: 36 (hợp lệ 36), điểm neo hợp lệ: 180/180
+
+service      pod                                        boot             seq     neo  đuôi  kết quả
+gateway      gateway-55d9bfcd89-hnhrn                   d445ea0f     1…5       0/0       5  OK
+gateway      gateway-7b4f6885f5-nm7bs                   60d11ef4     1…166    29/29      3  OK
+gateway      gateway-864bc884dd-zdjxv                   f01b5b2f     1…5       0/0       5  OK
+gateway      gateway-6ff497489b-lsz9l                   53d1ecb0     1…49      7/7       3  OK
+gateway      gateway-5769b645c-kfh66                    84f34926     1…5       0/0       5  OK
+gateway      gateway-79c5d645f7-vzvjg                   52ebda81     1…43      5/5       1  OK
+order-svc    order-svc-5d886d4f88-9xcdx                 098818e8     1…5       0/0       5  OK
+order-svc    order-svc-7bf447b56c-lpmmd                 6b81b3db     1…377    29/29      3  OK
+order-svc    order-svc-5d9bf779b4-5t9qv                 fb5b1e32     1…111     7/7       3  OK
+order-svc    order-svc-844b669769-6w8gb                 6a3e78cd     1…5       0/0       5  OK
+order-svc    order-svc-5b6577f875-qqd6c                 3ed2e87e     1…104     5/5       1  OK
+order-svc    order-svc-59944d8b8c-kznm5                 db82453a     1…5       0/0       5  OK
+payment-svc  payment-svc-00008-deployment-5ffd8f9cf7-j4 a248b4be     1…6       1/1       1  OK
+payment-svc  payment-svc-00008-deployment-5ffd8f9cf7-bj 4c112d70     1…144     6/6       3  OK
+payment-svc  payment-svc-rewrap-042859-dcvsj            8eeda98f     1…19      1/1       2  OK
+payment-svc  payment-svc-00008-deployment-5ffd8f9cf7-6l 6856ccc8     1…10      2/2       3  OK
+payment-svc  payment-svc-00008-deployment-5ffd8f9cf7-vm cdd7dab7     1…455    10/10    120  OK
+payment-svc  payment-svc-rewrap-065235-r657r            c09a9928     1…32      1/1       2  OK
+payment-svc  payment-svc-rewrap-070132-rrjrd            3f0b9a44     1…45      1/1       2  OK
+payment-svc  payment-svc-00009-deployment-7456c98df9-v6 78ca05f1     1…144     6/6       3  OK
+payment-svc  payment-svc-rewrap-071515-w66k9            68a0c6d8     1…63      1/1       2  OK
+payment-svc  payment-svc-00010-deployment-75d6dcc44f-h2 df27c9d6     1…140     5/5       1  OK
+payment-svc  payment-svc-rewrap-073028-rllpx            0fec4502     1…76      1/1       2  OK
+report-svc   report-svc-757f49c9dd-dqclb                3b03d240     1…5       0/0       5  OK
+report-svc   report-svc-77cd6b9bd5-b9zxn                fadf3850     1…9       2/2       2  OK
+report-svc   report-svc-77cd6b9bd5-pnj2x                9d216657     1…56     16/16      3  OK
+report-svc   report-svc-8688c66476-s658r                9aa18a48     1…5       0/0       5  OK
+report-svc   report-svc-7577d5fdc5-t6g76                396fd7f2     1…14      3/3       3  OK
+report-svc   report-svc-78bcc47dfd-nsjlj                197f3e4b     1…5       0/0       5  OK
+report-svc   report-svc-b4f45f95d-rcf6k                 57b4ca63     1…9       1/1       1  OK
+sts          sts-84845f7848-tgwgn                       4a220a86     1…4       0/0       4  OK
+sts          sts-845dc99fc4-cggc9                       20900aa7     1…376    29/29      3  OK
+sts          sts-6dc88d45b-9lf5q                        444fbedb     1…4       0/0       4  OK
+sts          sts-84c6845984-hvt67                       31cf1f24     1…107     7/7       3  OK
+sts          sts-7b697db45c-v2bt7                       4d5018dc     1…4       0/0       4  OK
+sts          sts-5ffc494b4f-fkxx8                       a4ad1578     1…101     5/5       1  OK
+
+## độ trễ lớn nhất từ lúc ghi bản ghi tới khi được neo (s) — neo mỗi 100 bản ghi hoặc 60 s nếu có bản ghi mới
+{"sts/4a220a86": 0.0, "sts/20900aa7": 60.1, "report-svc/3b03d240": 0.0, "order-svc/098818e8": 0.0, "gateway/d445ea0f": 0.0, "order-svc/6b81b3db": 60.1, "gateway/60d11ef4": 60.1, "report-svc/fadf3850": 60.1, "payment-svc/a248b4be": 60.1, "report-svc/9d216657": 60.1, "payment-svc/4c112d70": 60.1, "payment-svc/8eeda98f": 0.1, "payment-svc/6856ccc8": 60.1, "payment-svc/cdd7dab7": 60.1, "payment-svc/c09a9928": 0.1, "payment-svc/3f0b9a44": 0.1, "sts/444fbedb": 0.0, "report-svc/9aa18a48": 0.0, "gateway/f01b5b2f": 0.0, "sts/31cf1f24": 60.1, "gateway/53d1ecb0": 60.1, "order-svc/fb5b1e32": 60.1, "order-svc/6a3e78cd": 0.0, "report-svc/396fd7f2": 60.1, "payment-svc/78ca05f1": 60.1, "payment-svc/68a0c6d8": 0.2, "order-svc/3ed2e87e": 60.1, "sts/4d5018dc": 0.0, "sts/a4ad1578": 60.1, "order-svc/db82453a": 0.0, "payment-svc/df27c9d6": 60.1, "gateway/84f34926": 0.0, "gateway/52ebda81": 60.1, "report-svc/197f3e4b": 0.0, "report-svc/57b4ca63": 60.1, "payment-svc/0fec4502": 0.2}
+
+## đối chiếu: transit/sign/audit-anchor-* trong Vault audit ↔ điểm neo trong log ứng dụng (cùng cửa sổ Loki)
+lần ký thành công: 181, khớp điểm neo: 180
+ký ở Vault nhưng không có điểm neo trong log: [{"key": "audit-anchor-payment-svc", "role": "payment-svc", "time": "2026-12-14T04:20:53.219663606Z"}]
+điểm neo không có lần ký ở Vault: {}
+bị từ chối: [{"key": "audit-anchor-payment-svc", "role": "report-svc", "time": "2026-12-14T04:25:58.744889616Z", "error": "1 error occurred:\n\t* permission denied\n\n"}, {"key": "audit-anchor-payment-svc", "role": "report-svc", "time": "2026-12-14T06:50:15.636198987Z", "error": "1 error occurred:\n\t* permission denied\n\n"}, {"key": "audit-anchor-payment-svc", "role": "report-svc", "time": "2026-12-14T06:53:44.137668407Z", "error": "1 error occurred:\n\t* permission denied\n\n"}, {"key": "audit-anchor-payment-svc", "role": "report-svc", "time": "2026-12-14T06:59:12.434212204Z", "error": "1 error occurred:\n\t* permission denied\n\n"}, {"key": "audit-anchor-payment-svc", "role": "report-svc", "time": "2026-12-14T07:12:53.862961057Z", "error": "1 error occurred:\n\t* permission denied\n\n"}, {"key": "audit-anchor-payment-svc", "role": "report-svc", "time": "2026-12-14T07:28:08.586511287Z", "error": "1 error occurred:\n\t* permission denied\n\n"}]
+
+## thử sửa log (bản sao chuỗi {'service': 'order-svc', 'boot_id': '6b81b3db4f692f89e5fb51c7d2beaffa', 'records': 377})
+modify                           PHÁT HIỆN        hash_mismatch                            Sửa nội dung bản ghi seq 4 (vault_login), giữ nguyên hash
+modify+rehash-one                PHÁT HIỆN        prev_hash_mismatch                       Sửa và tính lại hash của chính bản ghi đó
+modify+rehash-tail               PHÁT HIỆN        anchor_hash_mismatch                     Sửa rồi tính lại toàn bộ chuỗi phía sau (không có khóa Transit để ký lại điểm neo)
+modify+rehash+fix-anchor-hash    PHÁT HIỆN        anchor_hash_mismatch,anchor_signature_invalid Như trên và sửa luôn anchor_hash trong điểm neo (chữ ký Ed25519 không khớp)
+delete                           PHÁT HIỆN        prev_hash_mismatch,seq_gap               Xóa bản ghi seq 4
+delete+rehash-tail               PHÁT HIỆN        anchor_hash_mismatch                     Xóa rồi đánh lại seq/hash phần sau
+insert                           PHÁT HIỆN        seq_duplicate                            Chèn một bản ghi giả (seq trùng) ngay sau mục tiêu
+reorder                          PHÁT HIỆN        anchor_hash_mismatch,hash_mismatch,prev_hash_mismatch Đổi chỗ seq của hai bản ghi liền nhau
+truncate-incl-anchor             PHÁT HIỆN        vault_sign_without_app_anchor            Cắt bỏ phần đuôi từ điểm neo cuối (phần còn lại vẫn là chuỗi hợp lệ — phát hiện bằng đối chiếu lần ký transit/sign ở Vault audit)

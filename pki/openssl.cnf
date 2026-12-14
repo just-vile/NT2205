@@ -1,0 +1,30 @@
+# Cấu hình OpenSSL cho Root CA offline (M1) và việc ký Intermediate của Vault (M2).
+# pki/root-ca.sh ghép file này sau phần cấu hình engine PKCS#11 (sinh tạm, có PIN, xóa ngay sau khi dùng).
+
+[ req ]
+distinguished_name = dn
+prompt             = no
+string_mask        = utf8only
+
+[ dn ]
+C  = VN
+O  = NT2205 Topic 26
+CN = NT2205 Lab Root CA
+
+# M1 — Root tự ký: ECDSA P-384, ecdsa-with-SHA384, 10 năm.
+[ v3_root ]
+basicConstraints     = critical, CA:TRUE
+keyUsage             = critical, keyCertSign, cRLSign
+subjectKeyIdentifier = hash
+
+# M2 — Intermediate trong Vault PKI: ECDSA P-256 (khóa sinh trong Vault), 1 năm.
+# pathlen:1  → dưới Intermediate chỉ còn MỘT tầng CA nữa (CA của SPIRE, pathlen:0) rồi tới SVID.
+# nameConstraints URI:nt2205.lab → mọi URI SAN dưới chain phải có host nt2205.lab (RFC 5280 §4.2.1.10),
+#   tức chỉ SPIFFE ID của trust domain spiffe://nt2205.lab. Vault/SPIRE bị chiếm cũng không ký được
+#   SVID hợp lệ cho trust domain khác (bên kiểm tra theo RFC 5280 sẽ từ chối).
+[ v3_intermediate ]
+basicConstraints       = critical, CA:TRUE, pathlen:1
+keyUsage               = critical, keyCertSign, cRLSign
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always
+nameConstraints        = critical, permitted;URI:nt2205.lab

@@ -1,0 +1,153 @@
+# Baseline P0: ba Deployment cùng image, cùng Secret p0-env (API_KEY + DATABASE_URL tĩnh, W1/W3),
+# cùng service account default (không có danh tính riêng). Chạy trên wk-01.
+# Image nạp trực tiếp vào containerd của wk-01 (scripts/cluster.sh p0-image), nên imagePullPolicy: Never.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-svc
+  namespace: p0
+  labels: {app: order-svc, nt2205.lab/baseline: p0}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: order-svc}
+  template:
+    metadata:
+      labels: {app: order-svc, nt2205.lab/baseline: p0}
+    spec:
+      nodeSelector:
+        nt2205.lab/role: app
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: app
+          image: nt2205/p0-svc:gd1
+          imagePullPolicy: Never
+          env:
+            - {name: SERVICE, value: order}
+            - {name: TRUSTED_CIDRS, value: "10.42.0.0/16"}
+          envFrom:
+            - secretRef: {name: p0-env}
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: order-svc
+  namespace: p0
+spec:
+  selector: {app: order-svc}
+  ports:
+    - {name: http, port: 8080, targetPort: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment-svc
+  namespace: p0
+  labels: {app: payment-svc, nt2205.lab/baseline: p0}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: payment-svc}
+  template:
+    metadata:
+      labels: {app: payment-svc, nt2205.lab/baseline: p0}
+    spec:
+      nodeSelector:
+        nt2205.lab/role: app
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: app
+          image: nt2205/p0-svc:gd1
+          imagePullPolicy: Never
+          env:
+            - {name: SERVICE, value: payment}
+            - {name: TRUSTED_CIDRS, value: "10.42.0.0/16"}
+          envFrom:
+            - secretRef: {name: p0-env}
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payment-svc
+  namespace: p0
+spec:
+  selector: {app: payment-svc}
+  ports:
+    - {name: http, port: 8080, targetPort: http}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: report-svc
+  namespace: p0
+  labels: {app: report-svc, nt2205.lab/baseline: p0}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: report-svc}
+  template:
+    metadata:
+      labels: {app: report-svc, nt2205.lab/baseline: p0}
+    spec:
+      nodeSelector:
+        nt2205.lab/role: app
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: app
+          image: nt2205/p0-svc:gd1
+          imagePullPolicy: Never
+          env:
+            - {name: SERVICE, value: report}
+            - {name: TRUSTED_CIDRS, value: "10.42.0.0/16"}
+          envFrom:
+            - secretRef: {name: p0-env}
+          ports:
+            - {name: http, containerPort: 8080}
+          readinessProbe:
+            httpGet: {path: /healthz, port: http}
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 20m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: report-svc
+  namespace: p0
+spec:
+  selector: {app: report-svc}
+  ports:
+    - {name: http, port: 8080, targetPort: http}

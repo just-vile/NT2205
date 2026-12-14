@@ -1,0 +1,9 @@
+# GĐ3 — đường mTLS trực tiếp tới payment-svc khi Knative đang ở 0 pod — 2026-12-10T09:16:21Z
+payment-svc pods trước khi gọi: 0 (2026-12-10T09:16:09Z)
+Sự kiện order-svc:
+   {'ts': '2026-12-10T09:16:13.205Z', 'event': 'route_wake', 'route': 'payment-direct', 'error': ''}
+   {'ts': '2026-12-10T09:16:17.601Z', 'event': 'route_woken', 'route': 'payment-direct', 'status': 200, 'ms': 7398.9}
+   {'ts': '2026-12-10T09:16:20.606Z', 'event': 'route_retry', 'route': 'payment-direct', 'attempt': 1, 'error': ''}
+   {'ts': '2026-12-10T09:16:21.630Z', 'event': 'call', 'route': 'payment-direct', 'status': 201, 'ms': 11428.1, 'server_serial': 'ca13cab27e6eca9434325748c4d3db18'}
+C-14: HTTP 201 sau 11468.7 ms; payment HTTP 201, authn=mtls+httpsig, served_by=payment-svc-00005-deployment-58657f49b-7m2x7; lỗi=None
+KẾT LUẬN: ĐẠT

@@ -1,0 +1,86 @@
+# GĐ1 cluster verify — 2026-12-08T09:48:16Z
+## 1. Node, vai trò, taint
+NAME    STATUS   ROLES           AGE   VERSION        INTERNAL-IP   EXTERNAL-IP   OS-IMAGE             KERNEL-VERSION           CONTAINER-RUNTIME         ROLE
+cp-01   Ready    control-plane   19m   v1.37.3+k3s1   10.20.1.10    <none>        Ubuntu 24.04.5 LTS   7.0.0-1021-aws (amd64)   containerd://2.3.7-k3s1   control-plane
+wk-01   Ready    <none>          16m   v1.37.3+k3s1   10.20.1.21    <none>        Ubuntu 24.04.5 LTS   7.0.0-1021-aws (amd64)   containerd://2.3.7-k3s1   app
+wk-02   Ready    <none>          16m   v1.37.3+k3s1   10.20.1.22    <none>        Ubuntu 24.04.5 LTS   7.0.0-1021-aws (amd64)   containerd://2.3.7-k3s1   security
+NODE    TAINTS               EFFECT
+cp-01   CriticalAddonsOnly   NoExecute
+wk-01   <none>               <none>
+wk-02   nt2205.lab/role      NoSchedule
+
+## 2. Helm release
+NAME            	NAMESPACE       	REVISION	UPDATED                                	STATUS  	CHART                  	APP VERSION
+alloy           	observability   	1       	2026-12-08 09:37:58.505896589 +0000 UTC	deployed	alloy-1.16.0           	v1.22.0    
+cnpg            	cnpg-system     	1       	2026-12-08 09:33:27.240230543 +0000 UTC	deployed	cloudnative-pg-0.29.2  	1.30.2     
+gateway-api-crd 	kube-system     	1       	2026-12-08 09:31:55.994911249 +0000 UTC	deployed	gateway-api-crd-1.7.1  	v1.7.0     
+grafana         	observability   	1       	2026-12-08 09:37:29.113745165 +0000 UTC	deployed	grafana-10.5.15        	12.3.1     
+keycloak        	security        	1       	2026-12-08 09:34:36.353801378 +0000 UTC	deployed	keycloakx-7.4.0        	26.8.1     
+knative-operator	knative-operator	1       	2026-12-08 09:38:30.103509428 +0000 UTC	deployed	knative-operator-1.24.0	           
+loki            	observability   	1       	2026-12-08 09:35:58.454153872 +0000 UTC	deployed	loki-7.7.0             	3.6.20     
+opa             	security        	1       	2026-12-08 09:35:27.072323411 +0000 UTC	deployed	opa-kube-mgmt-11.0.14  	11.0.14    
+prometheus      	observability   	1       	2026-12-08 09:36:46.256173922 +0000 UTC	deployed	prometheus-31.0.2      	v3.16.0    
+vault           	security        	1       	2026-12-08 09:34:24.582992738 +0000 UTC	deployed	vault-0.35.0           	2.2.2      
+
+## 3. Pod theo node (security/data/observability phải nằm trên wk-02)
+NS                 POD                                                      STATUS      NODE
+kube-system        coredns-b665f9f77-lmvrt                                  Running     cp-01
+kube-system        metrics-server-7ff696777f-m6std                          Running     cp-01
+kube-system        local-path-provisioner-56c6584955-rbrjw                  Running     cp-01
+kube-system        helm-install-gateway-api-crd-5q268                       Succeeded   wk-01
+p0                 order-svc-76468f7fdd-n6x2d                               Running     wk-01
+knative-serving    activator-65745ffbff-pwf4s                               Running     wk-01
+knative-serving    autoscaler-5fc5bf687c-r8ntm                              Running     wk-01
+knative-serving    autoscaler-hpa-579b59bf64-4zh7j                          Running     wk-01
+knative-serving    cleanup-serving-serving-1.24.0-5z8nf                     Succeeded   wk-01
+knative-serving    controller-58fc4499b4-cn299                              Running     wk-01
+knative-serving    net-kourier-controller-846df99857-nw6xj                  Running     wk-01
+knative-serving    storage-version-migration-serving-serving-1.24.0-chskw   Succeeded   wk-01
+knative-serving    webhook-567dc594d5-k2m2p                                 Running     wk-01
+knative-operator   operator-webhook-dc555cd8c-cmq2k                         Running     wk-01
+rogue              attacker                                                 Running     wk-01
+knative-operator   knative-operator-576bd68d45-hcxpj                        Running     wk-01
+p0                 report-svc-bb5679f9d-lfx5z                               Running     wk-01
+p0                 payment-svc-78945f8d88-485n7                             Running     wk-01
+knative-serving    3scale-kourier-gateway-6dccbf87f7-5zqvh                  Running     wk-01
+observability      loki-0                                                   Running     wk-02
+observability      prometheus-kube-state-metrics-6887c95f8b-wnkxm           Running     wk-02
+observability      prometheus-server-75c98d6674-jhk85                       Running     wk-02
+observability      grafana-59cf7d6fcc-fd999                                 Running     wk-02
+observability      alloy-6d7b779669-glbsn                                   Running     wk-02
+data               pg-1                                                     Running     wk-02
+cnpg-system        cnpg-cloudnative-pg-7fc8d9cc6b-rfnfh                     Running     wk-02
+security           keycloak-keycloakx-0                                     Running     wk-02
+security           opa-opa-kube-mgmt-7f86d85df9-b9pnd                       Running     wk-02
+security           vault-0                                                  Running     wk-02
+
+## 4. Pod không Running/Succeeded
+No resources found
+
+## 5. Pod Security Admission: thử tạo pod hostNetwork trong ns rogue (phải bị từ chối)
+Error from server (Forbidden): error when creating "STDIN": pods "psa-probe" is forbidden: violates PodSecurity "baseline:latest": host namespaces (hostNetwork=true)
+
+## 6. Knative Serving + Kourier: ksvc hello, gọi qua Kourier, rồi chờ scale-to-zero
+Warning: Kubernetes default value is insecure, Knative may default this to secure in a future release: spec.template.spec.containers[0].securityContext.allowPrivilegeEscalation, spec.template.spec.containers[0].securityContext.capabilities, spec.template.spec.containers[0].securityContext.runAsNonRoot, spec.template.spec.containers[0].securityContext.seccompProfile
+service.serving.knative.dev/hello condition met
+NAME    URL                             LATESTCREATED   LATESTREADY   READY   REASON
+hello   http://hello.kn-smoke.example   hello-00001     hello-00001   True    
+Hello nt2205 GD1!
+Hello nt2205 GD1!
+Số pod hello ngay sau request: 1
+Số pod hello sau 100 s không có request (scale-to-zero): 0
+
+## 7. PostgreSQL: chỉ nhận TLS (kết nối không TLS bị pg_hba từ chối)
+sslmode=require  -> TLSv1.3
+sslmode=disable  -> psql: error: connection to server at "pg-rw.data.svc" (10.43.77.19), port 5432 failed: FATAL:  pg_hba.conf rejects connection for host "10.42.2.1", user "p0_app", database "shop_p0", no encryption
+
+## 8. Endpoint sức khỏe
+Initialized     true
+Sealed          false
+Version         2.2.2
+Storage Type    file
+keycloak /health/ready: {"status":"UP","checks":[{"name":"GracefulShutdown","status":"UP"},{"name":"Keycloakdatabaseconnectionsasynchealthcheck","status":"UP"},{"name":"KeycloakInitialized","status":"UP"},{"name":"Keycloakclusterhealthcheck","status":"UP"}]
+opa /health (HTTPS): HTTP 200200
+
+loki: ready
+loki namespaces có log: {"status":"success","data":["cnpg-system","data","kn-smoke","knative-operator","knative-serving","kube-system","observability","p0","security"]}

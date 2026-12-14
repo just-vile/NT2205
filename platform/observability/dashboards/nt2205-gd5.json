@@ -1,0 +1,1041 @@
+{
+ "uid": "nt2205-gd5",
+ "title": "NT2205 — Khóa, secret và audit (GĐ5)",
+ "tags": [
+  "nt2205",
+  "gd5",
+  "track-h"
+ ],
+ "timezone": "browser",
+ "schemaVersion": 39,
+ "version": 1,
+ "editable": false,
+ "refresh": "30s",
+ "time": {
+  "from": "now-6h",
+  "to": "now"
+ },
+ "templating": {
+  "list": [
+   {
+    "name": "service",
+    "label": "service",
+    "type": "custom",
+    "multi": true,
+    "includeAll": true,
+    "query": "order-svc,payment-svc,report-svc,sts,gateway",
+    "allValue": ".+",
+    "current": {
+     "text": "All",
+     "value": "$__all"
+    }
+   }
+  ]
+ },
+ "annotations": {
+  "list": [
+   {
+    "name": "Xoay KEK",
+    "datasource": {
+     "type": "loki",
+     "uid": "loki"
+    },
+    "enable": true,
+    "iconColor": "orange",
+    "expr": "{namespace=~\"shop|edge|security\", container=\"app\", app=~\"$service\"} |= `kek_rewrap_done` | json | event=`kek_rewrap_done`",
+    "titleFormat": "rewrap xong"
+   }
+  ]
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "row",
+   "title": "Tổng quan (trong khoảng thời gian đang chọn)",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 2,
+   "type": "stat",
+   "title": "PEP từ chối (authz deny)",
+   "description": "Quyết định OPA = Deny (D4), gồm AT-08 report-svc → payment-svc",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 1,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "sum(count_over_time({namespace=~\"shop|edge|security\", container=\"app\", app=~\"$service\"} |= `authz` | json | event=`authz` | decision=`deny` [$__range]))",
+     "legendFormat": "",
+     "queryType": "instant"
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "background",
+    "graphMode": "none"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "red"
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 3,
+   "type": "stat",
+   "title": "Vault từ chối (403)",
+   "description": "Audit device của Vault: request bị policy từ chối (AT-12: report-svc gọi payments-kek)",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "x": 4,
+    "y": 1,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "sum(count_over_time({namespace=\"security\", container=\"vault\"} |= `permission denied` [$__range]))",
+     "legendFormat": "",
+     "queryType": "instant"
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "background",
+    "graphMode": "none"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "red"
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 4,
+   "type": "stat",
+   "title": "Dùng KEK (wrap/unwrap/rewrap)",
+   "description": "Sự kiện key_use của payment-svc (D6)",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 1,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "sum(count_over_time({namespace=~\"shop|edge|security\", container=\"app\", app=~\"$service\"} |= `key_use` | json | event=`key_use` | decision=`allow` [$__range]))",
+     "legendFormat": "",
+     "queryType": "instant"
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "background",
+    "graphMode": "none"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "green"
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 5,
+   "type": "stat",
+   "title": "Credential DB đã cấp",
+   "description": "User PostgreSQL động (Vault database/creds/*), lease ≤ 15 phút",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 1,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "sum(count_over_time({namespace=~\"shop|edge|security\", container=\"app\", app=~\"$service\"} |= `db_credential` | json | event=`db_credential` [$__range]))",
+     "legendFormat": "",
+     "queryType": "instant"
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "background",
+    "graphMode": "none"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "purple"
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 6,
+   "type": "stat",
+   "title": "Điểm neo audit đã ký",
+   "description": "Ed25519 (Transit audit-anchor-<service>) trên đầu chuỗi băm",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 1,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "sum(count_over_time({audit=\"anchor\"} [$__range]))",
+     "legendFormat": "",
+     "queryType": "instant"
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "background",
+    "graphMode": "none"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "green"
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 7,
+   "type": "stat",
+   "title": "Lỗi điểm neo",
+   "description": "Vault không ký được (sealed / mạng) — chuỗi vẫn nối, neo ở chu kỳ sau",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "x": 20,
+    "y": 1,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "sum(count_over_time({namespace=~\"shop|edge|security\", container=\"app\", app=~\"$service\"} |= `audit_anchor_error` | json | event=`audit_anchor_error` [$__range])) or vector(0)",
+     "legendFormat": "",
+     "queryType": "instant"
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "background",
+    "graphMode": "none"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "orange"
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 8,
+   "type": "row",
+   "title": "Danh tính → quyết định (SPIFFE ID bên gọi, lý do, policy_version)",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 5,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 9,
+   "type": "timeseries",
+   "title": "Quyết định phân quyền (PEP → OPA)",
+   "description": "",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 6,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "sum by (decision) (count_over_time({namespace=~\"shop|edge|security\", container=\"app\", app=~\"$service\"} |= `authz` | json | event=`authz` [$__interval]))",
+     "legendFormat": "{{decision}}",
+     "queryType": "range"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 70,
+      "stacking": {
+       "mode": "normal"
+      }
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "sum"
+     ]
+    }
+   }
+  },
+  {
+   "id": 10,
+   "type": "table",
+   "title": "Từ chối theo SPIFFE ID bên gọi / lý do / policy_version",
+   "description": "AT-08: caller = report-svc, reason = caller_not_permitted, policy_version 1.0.0",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 6,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "sum by (service, caller, reason, policy_version) (count_over_time({namespace=~\"shop|edge|security\", container=\"app\", app=~\"$service\"} |= `authz` | json | event=`authz` | decision=`deny` [$__range]))",
+     "legendFormat": "",
+     "queryType": "instant"
+    }
+   ],
+   "transformations": [
+    {
+     "id": "labelsToFields",
+     "options": {
+      "mode": "columns"
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "renameByName": {
+       "Value": "số lần"
+      }
+     }
+    }
+   ],
+   "options": {
+    "showHeader": true,
+    "sortBy": [
+     {
+      "displayName": "số lần",
+      "desc": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 11,
+   "type": "table",
+   "title": "Từ chối xác thực / ủy quyền theo lý do",
+   "description": "",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 14,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "sum by (service, event, reason) (count_over_time({namespace=~\"shop|edge|security\", container=\"app\", app=~\"$service\"} |~ `authn|delegation|token` | json | event=~`authn|delegation|token` | decision=`deny` [$__range]))",
+     "legendFormat": "",
+     "queryType": "instant"
+    }
+   ],
+   "transformations": [
+    {
+     "id": "labelsToFields",
+     "options": {
+      "mode": "columns"
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "renameByName": {
+       "Value": "số lần"
+      }
+     }
+    }
+   ],
+   "options": {
+    "showHeader": true,
+    "sortBy": [
+     {
+      "displayName": "số lần",
+      "desc": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 12,
+   "type": "logs",
+   "title": "Sự kiện từ chối gần nhất",
+   "description": "",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 14,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "{namespace=~\"shop|edge|security\", container=\"app\", app=~\"$service\"} | json | decision=`deny` | line_format `{{.service}} {{.event}} {{.reason}} caller={{.caller}} pv={{.policy_version}} trace={{.trace_id}}`",
+     "legendFormat": "",
+     "queryType": "range"
+    }
+   ],
+   "options": {
+    "showTime": true,
+    "wrapLogMessage": true,
+    "sortOrder": "Descending",
+    "enableLogDetails": true
+   }
+  },
+  {
+   "id": 13,
+   "type": "row",
+   "title": "Khóa (payments-kek) và Vault",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 22,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 14,
+   "type": "timeseries",
+   "title": "Dùng KEK theo thao tác / phiên bản",
+   "description": "",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 23,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "sum by (op, key_version, decision) (count_over_time({namespace=~\"shop|edge|security\", container=\"app\", app=~\"$service\"} |= `key_use` | json | event=`key_use` [$__interval]))",
+     "legendFormat": "{{op}} v{{key_version}} {{decision}}",
+     "queryType": "range"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 70,
+      "stacking": {
+       "mode": "normal"
+      }
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "sum"
+     ]
+    }
+   }
+  },
+  {
+   "id": 15,
+   "type": "table",
+   "title": "Vault: request bị từ chối theo role / đường dẫn",
+   "description": "Nguồn: audit device Vault (giá trị nhạy cảm đã HMAC). role = role JWT (= service)",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 23,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "sum by (auth_metadata_role, request_path, request_operation) (count_over_time({namespace=\"security\", container=\"vault\"} |= `permission denied` | json [$__range]))",
+     "legendFormat": "",
+     "queryType": "instant"
+    }
+   ],
+   "transformations": [
+    {
+     "id": "labelsToFields",
+     "options": {
+      "mode": "columns"
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "renameByName": {
+       "Value": "số lần",
+       "auth_metadata_role": "role (SPIFFE)",
+       "request_path": "đường dẫn",
+       "request_operation": "thao tác"
+      }
+     }
+    }
+   ],
+   "options": {
+    "showHeader": true,
+    "sortBy": [
+     {
+      "displayName": "số lần",
+      "desc": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 16,
+   "type": "table",
+   "title": "Vault: request theo role và đường dẫn (mọi kết quả)",
+   "description": "",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 31,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "sum by (auth_metadata_role, request_path) (count_over_time({namespace=\"security\", container=\"vault\"} |= `\"type\":\"response\"` | json | auth_metadata_role!=`` [$__range]))",
+     "legendFormat": "",
+     "queryType": "instant"
+    }
+   ],
+   "transformations": [
+    {
+     "id": "labelsToFields",
+     "options": {
+      "mode": "columns"
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "renameByName": {
+       "Value": "số lần",
+       "auth_metadata_role": "role",
+       "request_path": "đường dẫn"
+      }
+     }
+    }
+   ],
+   "options": {
+    "showHeader": true,
+    "sortBy": [
+     {
+      "displayName": "số lần",
+      "desc": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 17,
+   "type": "logs",
+   "title": "Xoay KEK (rotate / rewrap)",
+   "description": "",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 31,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "{namespace=~\"shop|edge|security\", container=\"app\", app=~\"$service\"} |~ `kek_rewrap|rewrap` | json | event=~`kek_rewrap_start|kek_rewrap_done` or op=`rewrap` | line_format `{{.event}} {{.op}} {{.payment_id}} v{{.from_version}}→v{{.key_version}} {{.reason}}`",
+     "legendFormat": "",
+     "queryType": "range"
+    }
+   ],
+   "options": {
+    "showTime": true,
+    "wrapLogMessage": true,
+    "sortOrder": "Descending",
+    "enableLogDetails": true
+   }
+  },
+  {
+   "id": 18,
+   "type": "row",
+   "title": "Credential DB động",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 39,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 19,
+   "type": "table",
+   "title": "User PostgreSQL động đã cấp (Vault database/creds)",
+   "description": "",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 40,
+    "w": 16,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "sum by (service, username, lease_ttl_s, effective_ttl_s, reason) (count_over_time({namespace=~\"shop|edge|security\", container=\"app\", app=~\"$service\"} |= `db_credential` | json | event=`db_credential` [$__range]))",
+     "legendFormat": "",
+     "queryType": "instant"
+    }
+   ],
+   "transformations": [
+    {
+     "id": "labelsToFields",
+     "options": {
+      "mode": "columns"
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "renameByName": {
+       "Value": "lần",
+       "lease_ttl_s": "lease (s)",
+       "effective_ttl_s": "hiệu lực (s)"
+      }
+     }
+    }
+   ],
+   "options": {
+    "showHeader": true,
+    "sortBy": [
+     {
+      "displayName": "số lần",
+      "desc": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 20,
+   "type": "stat",
+   "title": "Lỗi kết nối DB (xin lại credential)",
+   "description": "Lease bị thu hồi sớm → service xin credential mới và chạy lại",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 40,
+    "w": 8,
+    "h": 4
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "sum(count_over_time({namespace=~\"shop|edge|security\", container=\"app\", app=~\"$service\"} |= `db_error` | json | event=`db_error` [$__range])) or vector(0)",
+     "legendFormat": "",
+     "queryType": "instant"
+    }
+   ],
+   "options": {
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    },
+    "colorMode": "background",
+    "graphMode": "none"
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "orange"
+     }
+    },
+    "overrides": []
+   }
+  },
+  {
+   "id": 21,
+   "type": "row",
+   "title": "Audit chống sửa (chuỗi băm SHA-256 + điểm neo Ed25519)",
+   "collapsed": false,
+   "gridPos": {
+    "x": 0,
+    "y": 48,
+    "w": 24,
+    "h": 1
+   },
+   "panels": []
+  },
+  {
+   "id": 22,
+   "type": "table",
+   "title": "Điểm neo mới nhất theo service (seq đã neo)",
+   "description": "",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 49,
+    "w": 10,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "max by (service, key_name) (max_over_time({audit=\"anchor\"} | json | unwrap anchor_seq [$__range]))",
+     "legendFormat": "",
+     "queryType": "instant"
+    }
+   ],
+   "transformations": [
+    {
+     "id": "labelsToFields",
+     "options": {
+      "mode": "columns"
+     }
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "renameByName": {
+       "Value": "seq đã neo"
+      }
+     }
+    }
+   ],
+   "options": {
+    "showHeader": true,
+    "sortBy": [
+     {
+      "displayName": "số lần",
+      "desc": true
+     }
+    ]
+   }
+  },
+  {
+   "id": 23,
+   "type": "timeseries",
+   "title": "Số bản ghi audit mỗi phút theo service",
+   "description": "",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "x": 10,
+    "y": 49,
+    "w": 14,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "sum by (app) (count_over_time({namespace=~\"shop|edge|security\", container=\"app\", app=~\"$service\"} |= `\"prev_hash\"` [$__interval]))",
+     "legendFormat": "{{app}}",
+     "queryType": "range"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 70,
+      "stacking": {
+       "mode": "normal"
+      }
+     },
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "table",
+     "placement": "right",
+     "calcs": [
+      "sum"
+     ]
+    }
+   }
+  },
+  {
+   "id": 24,
+   "type": "logs",
+   "title": "Điểm neo (luồng audit=anchor)",
+   "description": "",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 57,
+    "w": 24,
+    "h": 8
+   },
+   "targets": [
+    {
+     "refId": "A",
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "{audit=\"anchor\"} | json | line_format `{{.service}} seq≤{{.anchor_seq}} {{.key_name}} v{{.key_version}} boot={{.boot_id}} hash={{.anchor_hash}}`",
+     "legendFormat": "",
+     "queryType": "range"
+    }
+   ],
+   "options": {
+    "showTime": true,
+    "wrapLogMessage": true,
+    "sortOrder": "Descending",
+    "enableLogDetails": true
+   }
+  }
+ ]
+}

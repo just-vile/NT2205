@@ -1,0 +1,158 @@
+# GĐ5 — tổng hợp kiểm thử (Track H) — 2026-12-14T07:35:52+00:00
+tổng: 92/92 ca ĐẠT
+
+## verify-20261214T072733Z.jsonl: 12/12 ĐẠT
+  G5-T01            200                                                  ĐẠT   Token alice (t-alpha) tạo đơn/thanh toán
+  G5-T02            200                                                  ĐẠT   Token alice có payments:read (đọc lại thanh toán)
+  G5-T03            200                                                  ĐẠT   Token bob (t-beta)
+  G5-T04            200                                                  ĐẠT   Token carol (analyst)
+  G5-01             201                                                  ĐẠT   Tạo đơn (direct): payment-svc sinh DEK AES-256-GCM, bọc bằng payments-kek (Transit, context = tenant|payment_i
+  G5-02             201                                                  ĐẠT   Tạo đơn qua đường proxy (gateway → Kourier)
+  G5-03             201                                                  ĐẠT   Tenant khác (t-beta)
+  G5-04             200                                                  ĐẠT   Đọc lại thanh toán: unwrap DEK (Transit) + AES-GCM mở bản ghi → số tiền gốc
+  G5-05             200                                                  ĐẠT   report-svc đọc view shop.payments_daily/orders_daily bằng user DB động riêng (không chạm bảng thanh toán/KEK)
+  G5-06             200                                                  ĐẠT   Đơn đọc lại từ PostgreSQL (không còn lưu trong bộ nhớ)
+  G5-07             200                                                  ĐẠT   Superuser DB chỉ thấy ciphertext: ct/nonce/wDEK (vault:vN), không có trường tiền/người dùng ở dạng rõ (kể cả b
+  G5-08             200                                                  ĐẠT   Đơn hàng chỉ lưu tham chiếu thanh toán (payment_id, kek_version) — không chép dữ liệu thanh toán ra ngoài enve
+
+## keys-20261214T072756Z.jsonl: 24/24 ĐẠT
+  AT12-01    AT-12  403   permission denied                              ĐẠT   report-svc unwrap wDEK thật (context đúng) bằng token của chính nó
+  AT12-02    AT-12  403   permission denied                              ĐẠT   report-svc wrap DEK mới bằng payments-kek
+  AT12-03    AT-12  403   permission denied                              ĐẠT   report-svc rewrap
+  AT12-04    AT-12  403   permission denied                              ĐẠT   report-svc đọc metadata khóa
+  AT12-05    AT-12  400   error validating token: invalid subject (sub)  ĐẠT   report-svc đăng nhập role payment-svc bằng JWT-SVID của chính nó (sub ≠ bound_subject)
+  AT12-06    AT-12  403   permission denied                              ĐẠT   report-svc xin credential DB của payment-svc
+  AT12-07    AT-12  403   permission denied                              ĐẠT   report-svc ký điểm neo audit thay payment-svc (khóa neo tách theo service)
+  AT12-08    AT-12  403   42501                                          ĐẠT   report-svc đọc thẳng bảng thanh toán bằng user DB động
+  AT12-09           200                                                  ĐẠT   Đối chứng: report-svc chỉ đọc được view tổng hợp
+  AT12-10    AT-12  403   permission denied                              ĐẠT   order-svc unwrap wDEK
+  AT12-11    AT-12  403   permission denied                              ĐẠT   sts unwrap wDEK
+  AT12-12    AT-12  403   permission denied                              ĐẠT   gateway unwrap wDEK
+  AT12-13    AT-12  400   error validating token: error verifying token  ĐẠT   JWT ES256 tự ký mạo danh sub = payment-svc (không phải SPIRE ký)
+  AT12-14    AT-12  400   error validating token: error verifying token  ĐẠT   Pod ns rogue (không SVID) tự ký JWT mạo danh payment-svc
+  AT12-15    AT-12  400   error validating token: invalid audience (aud) ĐẠT   JWT-SVID thật của payment-svc nhưng aud = sts (token cấp cho dịch vụ khác) → Vault từ chối
+  AT12-16           200                                                  ĐẠT   Đối chứng: payment-svc unwrap đúng context (tenant|payment_id)
+  AT12-17    AT-12  400   cipher: message authentication failed          ĐẠT   payment-svc unwrap wDEK với context tenant khác (t-beta) — khóa dẫn xuất HKDF theo context
+  AT12-18           200                                                  ĐẠT   payment-svc đọc metadata KEK (derived, aes256-gcm96)
+  AT12-19    AT-12  403   permission denied                              ĐẠT   payment-svc xin credential DB của report-svc
+  AT12-20    AT-12  403   42501                                          ĐẠT   payment-svc xóa bản ghi thanh toán
+  AT12-21    AT-12  403   42501                                          ĐẠT   payment-svc đổi tenant của bản ghi (chỉ được UPDATE wdek/kek_version/rewrapped_at)
+  AT12-22    AT-12  403   42501                                          ĐẠT   payment-svc đọc bảng đơn hàng
+  AT12-23    AT-12  403   42501                                          ĐẠT   order-svc đọc bảng thanh toán
+  AT12-24    AT-12  403   42501                                          ĐẠT   order-svc tạo bảng (DDL)
+
+## tamper-20261214T072831Z.jsonl: 22/22 ĐẠT
+  G5-T01            200                                                  ĐẠT   Token alice (t-alpha) tạo đơn/thanh toán
+  G5-T02            200                                                  ĐẠT   Token alice có payments:read (đọc lại thanh toán)
+  G5-T05            200                                                  ĐẠT   Token bob (t-beta) có payments:read
+  AT12b-01          201                                                  ĐẠT   Thanh toán mẫu 1 cho thử sửa DB
+  AT12b-02          201                                                  ĐẠT   Thanh toán mẫu 2 cho thử sửa DB
+  AT12b-03          201                                                  ĐẠT   Thanh toán mẫu 3 cho thử sửa DB
+  AT12b-04          201                                                  ĐẠT   Thanh toán mẫu 4 cho thử sửa DB
+  AT12b-05          201                                                  ĐẠT   Thanh toán mẫu 5 cho thử sửa DB
+  AT12b-10   AT-12  200                                                  ĐẠT   Lật 1 bit trong ciphertext
+  AT12b-11   AT-12  500   dek_aead_auth_failed                           ĐẠT   Đọc bản ghi bị lật bit → thẻ GCM sai, không trả dữ liệu
+  AT12b-20   AT-12  200                                                  ĐẠT   Hoán đổi (nonce, ct) giữa 2 bản ghi cùng tenant
+  AT12b-21   AT-12  500   dek_aead_auth_failed                           ĐẠT   Ciphertext của bản ghi khác (AAD = payment_id khác, DEK khác) → mở thất bại
+  AT12b-30   AT-12  200                                                  ĐẠT   Chép wDEK của bản ghi khác sang
+  AT12b-31   AT-12  500   vault_cipher_auth_failed                       ĐẠT   wDEK của bản ghi khác: Transit unwrap với context của bản ghi này → từ chối
+  AT12b-40   AT-12  200                                                  ĐẠT   Chuyển bản ghi sang tenant khác
+  AT12b-41   AT-12  403   tenant_mismatch                                ĐẠT   alice đọc bản ghi đã bị chuyển tenant → PEP chặn (owner_tenant t-beta)
+  AT12b-42   AT-12  500   vault_cipher_auth_failed                       ĐẠT   bob (t-beta) đọc bản ghi bị chuyển sang tenant mình → context sai, không giải được
+  AT12b-50          200                                                  ĐẠT   Khôi phục 5 bản ghi về giá trị gốc
+  AT12b-51          200                                                  ĐẠT   Sau khôi phục: đọc lại được
+  AT12b-52          200                                                  ĐẠT   Sau khôi phục: đọc lại được
+  AT12b-54          200                                                  ĐẠT   Sau khôi phục: đọc lại được
+  AT12b-55          200                                                  ĐẠT   Sau khôi phục: đọc lại được
+
+## dbcreds-20261214T072913Z.jsonl: 10/10 ĐẠT
+  G5-T01            200                                                  ĐẠT   Token alice (t-alpha) tạo đơn/thanh toán
+  G5-T02            200                                                  ĐẠT   Token alice có payments:read (đọc lại thanh toán)
+  DB-01             200                                                  ĐẠT   User DB động: mỗi service một nhóm quyền, có VALID UNTIL, không superuser/createrole
+  DB-02             201                                                  ĐẠT   Thanh toán trước khi thu hồi lease payment-svc
+  DB-10             0                                                    ĐẠT   Thu hồi mọi lease database/creds/payment-svc (vault lease revoke -prefix) — mô phỏng lộ credential
+  G5-T01            200                                                  ĐẠT   Token alice (t-alpha) tạo đơn/thanh toán
+  G5-T02            200                                                  ĐẠT   Token alice có payments:read (đọc lại thanh toán)
+  DB-03             200                                                  ĐẠT   Sau vault lease revoke -prefix database/creds/payment-svc: user cũ đã bị DROP
+  DB-04             201                                                  ĐẠT   Thanh toán sau khi thu hồi: payment-svc xin credential mới (retry một lần), không cần khởi động lại
+  DB-05             200                                                  ĐẠT   Không còn user động quá hạn chưa xóa (lease hết hạn → Vault DROP ROLE)
+
+## rotate-20261214T072954Z.jsonl: 24/24 ĐẠT
+  G5-T01            200                                                  ĐẠT   Token alice (t-alpha) tạo đơn/thanh toán
+  G5-T02            200                                                  ĐẠT   Token alice có payments:read (đọc lại thanh toán)
+  ROT-01            200                                                  ĐẠT   Trước xoay: phiên bản KEK
+  ROT-02            201                                                  ĐẠT   Thanh toán bọc bằng KEK v5 (trước xoay)
+  ROT-03            200                                                  ĐẠT   Trạng thái trước xoay (số bản ghi theo kek_version; sha256(ct) lưu ở ~/gd5-state/pre.tsv)
+  ROT-10            0                                                    ĐẠT   vault write -f transit/keys/payments-kek/rotate
+  G5-T01            200                                                  ĐẠT   Token alice (t-alpha) tạo đơn/thanh toán
+  G5-T02            200                                                  ĐẠT   Token alice có payments:read (đọc lại thanh toán)
+  ROT-11            200                                                  ĐẠT   Sau vault write -f transit/keys/payments-kek/rotate
+  ROT-12            201                                                  ĐẠT   Thanh toán mới bọc bằng KEK v6
+  ROT-13            200                                                  ĐẠT   Bản ghi cũ (v5) vẫn đọc được trước rewrap
+  ROT-14            200                                                  ĐẠT   Rewrap mọi wDEK cũ lên KEK mới (ciphertext dữ liệu không đổi, DEK không lộ ra ngoài Transit)
+  ROT-15            200                                                  ĐẠT   So sánh trước/sau rewrap: sha256(ct) giữ nguyên, wDEK đổi, mọi bản ghi lên v6
+  ROT-16            200                                                  ĐẠT   Bản ghi cũ sau rewrap: kek_version 6, rewrapped_at, nội dung không đổi
+  ROT-20            0                                                    ĐẠT   Retire phiên bản cũ: min_decryption_version = min_encryption_version = latest (sau khi rewrap xong)
+  G5-T01            200                                                  ĐẠT   Token alice (t-alpha) tạo đơn/thanh toán
+  G5-T02            200                                                  ĐẠT   Token alice có payments:read (đọc lại thanh toán)
+  ROT-21            200                                                  ĐẠT   Sau retire: min_decryption_version = latest
+  ROT-22            400   ciphertext or signature version is disallowed  ĐẠT   wDEK cũ (bản sao lưu trước rewrap) không còn giải được kể cả bởi payment-svc — v5 đã bị loại
+  ROT-23            200                                                  ĐẠT   Bản ghi (đã rewrap) vẫn đọc được
+  ROT-24            201                                                  ĐẠT   Thanh toán mới sau retire
+  ROT-25            200                                                  ĐẠT   Phục hồi wDEK từ backup trước xoay
+  ROT-26            500   vault_key_version_disallowed                   ĐẠT   Backup trước xoay không giải được sau retire (min_decryption_version)
+  ROT-27            200                                                  ĐẠT   Khôi phục wDEK hiện hành → đọc lại được
+
+## D6 — số dòng theo nguồn / sự kiện / quyết định
+  app    audit_anchor           allow  18
+  app    db_credential          allow  2
+  app    db_error               deny   1
+  app    kek_rewrap_done        allow  1
+  app    kek_rewrap_start       -      1
+  app    key_use                allow  90
+  app    key_use                deny   5
+  app    vault_login            allow  1
+  app    vault_token_revoked    -      1
+  vault  vault_auth             allow  53
+  vault  vault_auth             deny   4
+  vault  vault_database         allow  9
+  vault  vault_database         deny   2
+  vault  vault_decrypt          allow  12
+  vault  vault_decrypt          deny   9
+  vault  vault_encrypt          allow  13
+  vault  vault_encrypt          deny   1
+  vault  vault_keys             allow  14
+  vault  vault_keys             deny   1
+  vault  vault_rewrap           allow  2
+  vault  vault_rewrap           deny   1
+  vault  vault_sign             allow  46
+  vault  vault_sign             deny   1
+  vault  vault_sys              allow  1
+
+## Vault từ chối (403/400) theo role → đường dẫn
+  gateway      transit/decrypt/payments-kek                     1
+  order-svc    transit/decrypt/payments-kek                     1
+  payment-svc  auth/jwt/login                                   4
+  payment-svc  database/creds/report-svc                        1
+  payment-svc  transit/decrypt/payments-kek                     5
+  report-svc   database/creds/payment-svc                       1
+  report-svc   transit/decrypt/payments-kek                     1
+  report-svc   transit/encrypt/payments-kek                     1
+  report-svc   transit/keys/payments-kek                        1
+  report-svc   transit/rewrap/payments-kek                      1
+  report-svc   transit/sign/audit-anchor-payment-svc            1
+  sts          transit/decrypt/payments-kek                     1
+
+## key_use (app) theo thao tác / phiên bản KEK / quyết định
+  rewrap  v6 allow  68
+  unwrap  v5 allow  6
+  unwrap  v5 deny   5
+  unwrap  v6 allow  3
+  wrap    v5 allow  11
+  wrap    v6 allow  2
+
+## user PostgreSQL động đã cấp: 2
+  payment-svc  v-payment-svc-2zdet245-1797233435
+  payment-svc  v-payment-svc-fltvsoux-1797233386
+
+D6: D:/MSc/2026-2027_Sem1/Cryptography/project/code/evidence/D6_key_use.csv (289 dòng)

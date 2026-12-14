@@ -1,0 +1,387 @@
+ID        AT     actor                    target                                     mong đợi                           thực tế                                  policy  KQ
+G4-T01           user:alice               keycloak                                   200                                200                                              ĐẠT
+G4-T02           user:bob                 keycloak                                   200                                200                                              ĐẠT
+G4-T03           user:carol               keycloak                                   200                                200                                              ĐẠT
+G4-01            user:alice               gateway → order-svc → sts → payment-svc (m 201                                201                                      1.0.0   ĐẠT
+G4-02            user:alice → gateway:944 /orders                                    201                                201                                      1.0.0   ĐẠT
+G4-03            user:bob → gateway:9443  /orders                                    201                                201                                      1.0.0   ĐẠT
+G4-04            user:carol → gateway:944 /reports/summary                           200                                200                                      1.0.0   ĐẠT
+G4-05            user:alice → gateway:944 /orders/o-856e01fdabc5                     200                                200                                      1.0.0   ĐẠT
+G4-06            order-svc                sts/jwks                                   200                                200                                              ĐẠT
+G4-T01           user:alice               keycloak                                   200                                200                                              ĐẠT
+G4-T04           user:alice               keycloak                                   200                                200                                              ĐẠT
+G4-T05           user:alice               keycloak                                   200                                200                                              ĐẠT
+G4-T02           user:bob                 keycloak                                   200                                200                                              ĐẠT
+G4-T03           user:carol               keycloak                                   200                                200                                              ĐẠT
+G4-T07           user:carol               keycloak                                   200                                200                                              ĐẠT
+G4-T06           user:carol               keycloak                                   200                                200                                              ĐẠT
+AT08-01   AT-08  report-svc               payment-svc POST /payments                 403 caller_not_permitted           403 caller_not_permitted                 1.0.0   ĐẠT
+AT08-02   AT-08  report-svc               order-svc POST /orders                     403 caller_not_permitted           403 caller_not_permitted                 1.0.0   ĐẠT
+AT08-03   AT-08  gateway                  payment-svc POST /payments                 403 caller_not_permitted           403 caller_not_permitted                 1.0.0   ĐẠT
+AT08-04   AT-08  order-svc                report-svc GET /reports                    403 caller_not_permitted           403 caller_not_permitted                 1.0.0   ĐẠT
+AT08-05   AT-08  report-svc               gateway route /payments                    403 caller_not_permitted           403 caller_not_permitted                 1.0.0   ĐẠT
+AT08-06   AT-08  report-svc               sts GET /jwks                              403 caller_not_permitted           403 caller_not_permitted                 1.0.0   ĐẠT
+AT08-07a         user:alice               gateway → order-svc                        201                                201                                      1.0.0   ĐẠT
+AT08-07   AT-08  user:bob → gateway:9443  /orders/o-93fa4c80ba92                     403 tenant_mismatch                403 tenant_mismatch                      1.0.0   ĐẠT
+AT08-08   AT-08  user:carol → gateway:944 /orders                                    401 user_token_audience_mismatch   401 user_token_audience_mismatch                 ĐẠT
+AT08-09   AT-11  user:alice → gateway:944 /orders                                    403 scope_exceeds_subject          403 scope_exceeds_subject                1.0.0   ĐẠT
+AT08-10          user:anonymous → gateway /orders                                    401 bearer_missing                 401 bearer_missing                               ĐẠT
+AT10-01   AT-10  order-svc                payment-svc (mTLS)                         401 delegation_typ_invalid         401 delegation_typ_invalid                       ĐẠT
+AT10-02   AT-10  order-svc                payment-svc (gateway → Kourier, RFC 9421)  401 delegation_typ_invalid         401 delegation_typ_invalid                       ĐẠT
+AT10-03   AT-10  order-svc                payment-svc (mTLS)                         403 token_required                 403 token_required                       1.0.0   ĐẠT
+AT11-01   AT-11  order-svc                sts POST /token                            400 scope_exceeds_subject          400 scope_exceeds_subject                        ĐẠT
+AT11-02   AT-11  order-svc                sts POST /token                            400 exchange_scope_not_delegable   400 exchange_scope_not_delegable                 ĐẠT
+AT11-03   AT-11  order-svc                sts POST /token                            400 exchange_target_not_allowed    400 exchange_target_not_allowed                  ĐẠT
+AT11-04   AT-11  order-svc                sts POST /token                            400 exchange_target_not_allowed    400 exchange_target_not_allowed                  ĐẠT
+AT11-05   AT-11  order-svc                sts POST /token                            400 subject_token_signature_invali 400 subject_token_signature_invalid              ĐẠT
+AT11-06   AT-11  order-svc                sts POST /token                            400 subject_token_alg_not_allowed  400 subject_token_alg_not_allowed                ĐẠT
+AT11-07   AT-11  report-svc               sts POST /token                            403 caller_not_permitted           403 caller_not_permitted                 1.0.0   ĐẠT
+AT11-08   AT-11  report-svc               sts POST /token                            400 actor_mismatch                 400 actor_mismatch                               ĐẠT
+AT11-09a         order-svc                sts POST /token                            200                                200                                              ĐẠT
+AT11-09   AT-11  order-svc                sts POST /token                            400 subject_token                  400 subject_token_kid_unknown                    ĐẠT
+AT11-10a         order-svc                sts POST /token                            200                                200                                              ĐẠT
+AT11-10   AT-11  order-svc                payment-svc POST /payments                 201 → 401 delegation_jti_replay    201 → 401 delegation_jti_replay          1.0.0   ĐẠT
+AT11-11a         order-svc                sts POST /token                            200                                200                                              ĐẠT
+AT11-11   AT-11  report-svc               payment-svc POST /payments                 401 delegation_actor_mismatch      401 delegation_actor_mismatch                    ĐẠT
+AT11-12   AT-11  order-svc                payment-svc POST /payments                 401 delegation_signature_invalid   401 delegation_signature_invalid                 ĐẠT
+AT11-13   AT-11  order-svc                payment-svc POST /payments                 401 delegation_alg_not_allowed     401 delegation_alg_not_allowed                   ĐẠT
+AT11-14   AT-11  rogue (SVID order-svc mi payment-svc POST /payments                 401 delegation_cnf_mismatch        401 delegation_cnf_mismatch                      ĐẠT
+AT11-15a         order-svc                sts POST /token                            200                                200                                              ĐẠT
+AT11-15   AT-11  order-svc                payment-svc POST /payments                 201                                201                                      1.0.0   ĐẠT
+AT11-16a         order-svc                sts POST /token                            200                                200                                              ĐẠT
+AT11-16   AT-11  order-svc                payment-svc POST /payments                 403 scope_insufficient             403 scope_insufficient                   1.0.0   ĐẠT
+AT11-17a         order-svc                sts POST /token                            200                                200                                              ĐẠT
+AT11-17   AT-11  order-svc                payment-svc POST /payments                 401 delegation_expired             401 delegation_expired                           ĐẠT
+G4-T01           user:alice               keycloak                                   200                                200                                              ĐẠT
+AT09-00   AT-09  user:alice → gateway:944 /orders                                    201                                201                                      1.0.0   ĐẠT
+AT09-00a         order-svc                sts POST /token                            200                                200                                              ĐẠT
+AT09-01   AT-09  user:alice → gateway:944 /orders                                    403 pdp_                           403 pdp_timeout                                  ĐẠT
+AT09-02   AT-09  order-svc                payment-svc POST /payments                 403 pdp_                           403 pdp_timeout                                  ĐẠT
+AT09-03   AT-09  order-svc                sts POST /token                            503 pdp_                           503 pdp_timeout                                  ĐẠT
+AT09-04   AT-09  report-svc               payment-svc POST /payments                 403 pdp_                           403 pdp_timeout                                  ĐẠT
+AT09-05   AT-09  user:alice → gateway:944 /orders/o-none                             403 pdp_                           403 pdp_timeout                                  ĐẠT
+AT09-06   AT-09  user:alice → gateway:944 /orders                                    403 pdp_                           403 pdp_unavailable                              ĐẠT
+AT09-07   AT-09  user:alice → gateway:944 /orders                                    201                                201                                      1.0.0   ĐẠT
+
+Tổng: 63/63 ca đạt.
+
+Chi tiết từng ca (mô tả; tóm tắt token — không có chữ ký):
+- G4-T01: Token Keycloak alice (customer, t-alpha), aud order-svc
+    claims: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:5565db6e-713b-bd2a-5151-d44bc2b5cb39", "ttl_s": 300, "exp": 1797217634}
+    actor: "user:alice"
+- G4-T02: Token Keycloak bob (customer, t-beta)
+    claims: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "c8dfedcf-5ec4-4f58-a465-69fbd8332bb9", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-beta", "preferred_username": "bob", "typ": "Bearer", "jti": "onrtro:f11f9bfb-484a-884d-3734-75deceb862bb", "ttl_s": 300, "exp": 1797217634}
+    actor: "user:bob"
+- G4-T03: Token Keycloak carol (analyst), aud report-svc
+    claims: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "f359e248-15f5-469a-9025-b4cfb987db3b", "aud": "spiffe://nt2205.lab/ns/shop/sa/report-svc", "azp": "shop-cli", "scope": "openid reports:read", "tenant": "t-alpha", "preferred_username": "carol", "typ": "Bearer", "jti": "onrtro:a0257623-bf5e-b69b-c0c3-3b9b5c5675fd", "ttl_s": 300, "exp": 1797217635}
+    actor: "user:carol"
+- G4-01: Luồng dương đường direct: PEP allow ở order-svc/sts/payment-svc, token ủy quyền 2 phút
+    {"tls_version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384", "trace_id": "0219d63e6c7a7fff13facbc17b30ff2b"}
+    bearer: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:5565db6e-713b-bd2a-5151-d44bc2b5cb39", "ttl_s": 300, "exp": 1797217634}
+    actor: "user:alice"
+    body: {"order_id": "o-856e01fdabc5", "item": "book", "amount": 120000, "currency": "VND", "user": "alice", "subject": "42118cd3-04a3-414e-a4e5-051045d30b3c", "tenant": "t-alpha", "received_from": "spiffe://nt2205.lab/ns/edge/sa/gateway", "route": "direct", "created_at": "2026-12-14T03:02:16.448Z", "policy_version": "1.0.0", "delegation": {"scope": "payments:create", "expires_in": 120}, "payment_status": 201, "payment": {"payment_id": "p-0a76a1b8c6e467cf", "order_id": "o-856e01fdabc5", "amount": 120000, "currency": "VND", "subject": "42118cd3-04a3-414e-a4e5-051045d30b3c", "user": "alice", "tenant": "t-alpha", "actor": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "caller": "spiffe://nt2205.lab/ns/sho
+- G4-02: Luồng dương đường proxy: order-svc → gateway(:8443, PEP route) → Kourier → payment-svc (RFC 9421 phủ Authorization)
+    {"tls_version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384", "trace_id": "c35a2639ecb67f39cefe54aa6aba4643"}
+    bearer: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:5565db6e-713b-bd2a-5151-d44bc2b5cb39", "ttl_s": 300, "exp": 1797217634}
+    actor: "user:alice → gateway:9443"
+    body: {"order_id": "o-7310b874fb46", "item": "pen", "amount": 15000, "currency": "VND", "user": "alice", "subject": "42118cd3-04a3-414e-a4e5-051045d30b3c", "tenant": "t-alpha", "received_from": "spiffe://nt2205.lab/ns/edge/sa/gateway", "route": "proxy", "created_at": "2026-12-14T03:02:17.224Z", "policy_version": "1.0.0", "delegation": {"scope": "payments:create", "expires_in": 120}, "payment_status": 201, "payment": {"payment_id": "p-3a51c7cb2970478b", "order_id": "o-7310b874fb46", "amount": 15000, "currency": "VND", "subject": "42118cd3-04a3-414e-a4e5-051045d30b3c", "user": "alice", "tenant": "t-alpha", "actor": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "caller": "spiffe://nt2205.lab/ns/shop/sa
+- G4-03: Luồng dương user khác tenant (t-beta)
+    {"tls_version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384", "trace_id": "85794997cc4a04d2f3e051ffd28d91bd"}
+    bearer: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "c8dfedcf-5ec4-4f58-a465-69fbd8332bb9", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-beta", "preferred_username": "bob", "typ": "Bearer", "jti": "onrtro:f11f9bfb-484a-884d-3734-75deceb862bb", "ttl_s": 300, "exp": 1797217634}
+    actor: "user:bob → gateway:9443"
+    body: {"order_id": "o-427205f32c50", "item": "lamp", "amount": 99000, "currency": "VND", "user": "bob", "subject": "c8dfedcf-5ec4-4f58-a465-69fbd8332bb9", "tenant": "t-beta", "received_from": "spiffe://nt2205.lab/ns/edge/sa/gateway", "route": "direct", "created_at": "2026-12-14T03:02:17.905Z", "policy_version": "1.0.0", "delegation": {"scope": "payments:create", "expires_in": 120}, "payment_status": 201, "payment": {"payment_id": "p-f30bd993d6fb27e6", "order_id": "o-427205f32c50", "amount": 99000, "currency": "VND", "subject": "c8dfedcf-5ec4-4f58-a465-69fbd8332bb9", "user": "bob", "tenant": "t-beta", "actor": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "caller": "spiffe://nt2205.lab/ns/shop/sa/ord
+- G4-04: carol đọc báo cáo: gateway → report-svc (PEP reports read)
+    {"tls_version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384", "trace_id": "e6e2437fb0d8a2a513c8f5e641843ca7"}
+    bearer: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "f359e248-15f5-469a-9025-b4cfb987db3b", "aud": "spiffe://nt2205.lab/ns/shop/sa/report-svc", "azp": "shop-cli", "scope": "openid reports:read", "tenant": "t-alpha", "preferred_username": "carol", "typ": "Bearer", "jti": "onrtro:a0257623-bf5e-b69b-c0c3-3b9b5c5675fd", "ttl_s": 300, "exp": 1797217635}
+    actor: "user:carol → gateway:9443"
+    body: {"report": "daily-summary", "orders": 0, "generated_at": "2026-12-14T03:02:18.581Z", "caller": "spiffe://nt2205.lab/ns/edge/sa/gateway", "tenant": "t-alpha", "policy_version": "1.0.0"}
+- G4-05: alice đọc đơn của chính tenant mình
+    {"tls_version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384", "trace_id": "5ba9e0cdee572b75861801213b8ab050"}
+    bearer: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:5565db6e-713b-bd2a-5151-d44bc2b5cb39", "ttl_s": 300, "exp": 1797217634}
+    actor: "user:alice → gateway:9443"
+    body: {"order_id": "o-856e01fdabc5", "item": "book", "amount": 120000, "currency": "VND", "user": "alice", "subject": "42118cd3-04a3-414e-a4e5-051045d30b3c", "tenant": "t-alpha", "received_from": "spiffe://nt2205.lab/ns/edge/sa/gateway", "route": "direct", "created_at": "2026-12-14T03:02:16.448Z", "policy_version": "1.0.0", "delegation": {"scope": "payments:create", "expires_in": 120}, "payment_status": 201, "payment": {"payment_id": "p-0a76a1b8c6e467cf", "order_id": "o-856e01fdabc5", "amount": 120000, "currency": "VND", "subject": "42118cd3-04a3-414e-a4e5-051045d30b3c", "user": "alice", "tenant": "t-alpha", "actor": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "caller": "spiffe://nt2205.lab/ns/sho
+- G4-06: JWKS của sts (ES256, kid = thumbprint RFC 7638 của khóa Transit)
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/security/sa/sts", "tls_version": "TLSv1.3", "trace_id": "436b327d0bdb067705027d30bf4fdd57"}
+    actor: "order-svc"
+    body: {}
+- G4-T01: Token alice (orders:create payments:create)
+    claims: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:f7c87c7b-da74-8e41-bc08-48c23fc68ce9", "ttl_s": 300, "exp": 1797217652}
+    actor: "user:alice"
+- G4-T04: Token alice có thêm payments:read
+    claims: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:read payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:286927ff-7963-257b-ebe2-86534693f205", "ttl_s": 300, "exp": 1797217653}
+    actor: "user:alice"
+- G4-T05: Token alice CHỈ orders:create (không đồng ý cho thanh toán)
+    claims: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:99c51be2-87b2-acf3-c31e-ecdbde9db284", "ttl_s": 300, "exp": 1797217653}
+    actor: "user:alice"
+- G4-T02: Token bob (t-beta)
+    claims: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "c8dfedcf-5ec4-4f58-a465-69fbd8332bb9", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-beta", "preferred_username": "bob", "typ": "Bearer", "jti": "onrtro:0b56101d-ad3b-c5cd-e3d5-8a5201e608d9", "ttl_s": 300, "exp": 1797217654}
+    actor: "user:bob"
+- G4-T03: Token carol (analyst)
+    claims: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "f359e248-15f5-469a-9025-b4cfb987db3b", "aud": "spiffe://nt2205.lab/ns/shop/sa/report-svc", "azp": "shop-cli", "scope": "openid reports:read", "tenant": "t-alpha", "preferred_username": "carol", "typ": "Bearer", "jti": "onrtro:02c79882-e570-f59f-9c07-ca07937ef482", "ttl_s": 300, "exp": 1797217655}
+    actor: "user:carol"
+- G4-T07: Token carol có payments:read (analyst được cấp)
+    claims: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "f359e248-15f5-469a-9025-b4cfb987db3b", "aud": "spiffe://nt2205.lab/ns/shop/sa/report-svc", "azp": "shop-cli", "scope": "openid payments:read reports:read", "tenant": "t-alpha", "preferred_username": "carol", "typ": "Bearer", "jti": "onrtro:7fd0be0c-657e-382e-6fb7-882ec3289e6c", "ttl_s": 300, "exp": 1797217656}
+    actor: "user:carol"
+- G4-T06: carol xin orders:create nhưng không có vai trò customer
+    claims: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "f359e248-15f5-469a-9025-b4cfb987db3b", "aud": "spiffe://nt2205.lab/ns/shop/sa/report-svc", "azp": "shop-cli", "scope": "openid reports:read", "tenant": "t-alpha", "preferred_username": "carol", "typ": "Bearer", "jti": "onrtro:ce959cf4-8b8b-3e0e-5f70-8a5e407e052c", "ttl_s": 300, "exp": 1797217656}
+    actor: "user:carol"
+- AT08-01: report-svc (SVID hợp lệ) gọi tạo thanh toán qua mTLS
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/report-svc", "client_serial": "9fb8308f8b3a9e3a11dad6a4d88d7746", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "tls_version": "TLSv1.3", "trace_id": "6821dcf3ab4db432505476fb26e7ac6c"}
+    actor: "report-svc"
+    body: {"error": "forbidden", "reason": "caller_not_permitted", "policy_version": "1.0.0", "rule": null}
+- AT08-02: report-svc cầm token hợp lệ của alice (aud order-svc) gọi order-svc
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/report-svc", "client_serial": "9fb8308f8b3a9e3a11dad6a4d88d7746", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "tls_version": "TLSv1.3", "trace_id": "54386583deea15ccf5ad94025ad49678"}
+    bearer: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:f7c87c7b-da74-8e41-bc08-48c23fc68ce9", "ttl_s": 300, "exp": 1797217652}
+    actor: "report-svc"
+    body: {"error": "forbidden", "reason": "caller_not_permitted", "policy_version": "1.0.0", "rule": null}
+- AT08-03: gateway gọi thẳng payment-svc
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/edge/sa/gateway", "client_serial": "89d3be729e21f5630b93bb8d2b696798", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "tls_version": "TLSv1.3", "trace_id": "8cb13aa5e368f761f3072ee0d5d3feab"}
+    actor: "gateway"
+    body: {"error": "forbidden", "reason": "caller_not_permitted", "policy_version": "1.0.0", "rule": null}
+- AT08-04: order-svc cầm token carol (aud report-svc) đọc báo cáo
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/report-svc", "tls_version": "TLSv1.3", "trace_id": "96fbf7d72b4bcf761fc49647d87b2178"}
+    bearer: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "f359e248-15f5-469a-9025-b4cfb987db3b", "aud": "spiffe://nt2205.lab/ns/shop/sa/report-svc", "azp": "shop-cli", "scope": "openid reports:read", "tenant": "t-alpha", "preferred_username": "carol", "typ": "Bearer", "jti": "onrtro:02c79882-e570-f59f-9c07-ca07937ef482", "ttl_s": 300, "exp": 1797217655}
+    actor: "order-svc"
+    body: {"error": "forbidden", "reason": "caller_not_permitted", "policy_version": "1.0.0", "rule": null}
+- AT08-05: report-svc dùng route proxy /payments của gateway
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/report-svc", "client_serial": "9fb8308f8b3a9e3a11dad6a4d88d7746", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/edge/sa/gateway", "tls_version": "TLSv1.3", "trace_id": "ff501c391dadab6e1395ea6c04d0d66e"}
+    actor: "report-svc"
+    body: {"error": "forbidden", "reason": "caller_not_permitted", "policy_version": "1.0.0", "rule": null}
+- AT08-06: report-svc đọc JWKS của sts
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/report-svc", "client_serial": "9fb8308f8b3a9e3a11dad6a4d88d7746", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/security/sa/sts", "tls_version": "TLSv1.3", "trace_id": "6a01d0a15f50b9f45c0f41eff9195b3d"}
+    actor: "report-svc"
+    body: {"error": "forbidden", "reason": "caller_not_permitted", "policy_version": "1.0.0", "rule": null}
+- AT08-07a: alice tạo đơn (để thử đọc chéo tenant)
+    {"tls_version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384", "trace_id": "28d4a847313a50e7eca446f1c1d66e0a"}
+    bearer: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:f7c87c7b-da74-8e41-bc08-48c23fc68ce9", "ttl_s": 300, "exp": 1797217652}
+    actor: "user:alice"
+    body: {"order_id": "o-93fa4c80ba92", "item": "tenant-test", "amount": 1000, "currency": "VND", "user": "alice", "subject": "42118cd3-04a3-414e-a4e5-051045d30b3c", "tenant": "t-alpha", "received_from": "spiffe://nt2205.lab/ns/edge/sa/gateway", "route": "direct", "created_at": "2026-12-14T03:02:42.853Z", "policy_version": "1.0.0", "delegation": {"scope": "payments:create", "expires_in": 120}, "payment_status": 201, "payment": {"payment_id": "p-c6a038291632856f", "order_id": "o-93fa4c80ba92", "amount": 1000, "currency": "VND", "subject": "42118cd3-04a3-414e-a4e5-051045d30b3c", "user": "alice", "tenant": "t-alpha", "actor": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "caller": "spiffe://nt2205.lab/ns/
+- AT08-07: bob (t-beta) đọc đơn của alice (t-alpha): xác thực đủ, khác tenant
+    {"tls_version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384", "trace_id": "870462823d7969146c66f5abcc1e0b8e"}
+    bearer: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "c8dfedcf-5ec4-4f58-a465-69fbd8332bb9", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-beta", "preferred_username": "bob", "typ": "Bearer", "jti": "onrtro:0b56101d-ad3b-c5cd-e3d5-8a5201e608d9", "ttl_s": 300, "exp": 1797217654}
+    actor: "user:bob → gateway:9443"
+    body: {"error": "forbidden", "reason": "tenant_mismatch", "policy_version": "1.0.0", "rule": "P2"}
+- AT08-08: carol không có vai trò customer → Keycloak không cấp scope orders:create (và aud order-svc)
+    {"tls_version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384", "trace_id": "731423d28e70eb8b7ceab043185d8097"}
+    bearer: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "f359e248-15f5-469a-9025-b4cfb987db3b", "aud": "spiffe://nt2205.lab/ns/shop/sa/report-svc", "azp": "shop-cli", "scope": "openid reports:read", "tenant": "t-alpha", "preferred_username": "carol", "typ": "Bearer", "jti": "onrtro:ce959cf4-8b8b-3e0e-5f70-8a5e407e052c", "ttl_s": 300, "exp": 1797217656}
+    actor: "user:carol → gateway:9443"
+    body: {"error": "invalid_token", "reason": "user_token_audience_mismatch"}
+    WWW-Authenticate: Bearer error="invalid_token", error_description="user_token_audience_mismatch"
+- AT08-09: token alice không có payments:create → sts từ chối đổi (order-svc không tự cấp được quyền thanh toán)
+    {"tls_version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384", "trace_id": "b0fd914e2a9073b24da84f98d2ae3cbb"}
+    bearer: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:99c51be2-87b2-acf3-c31e-ecdbde9db284", "ttl_s": 300, "exp": 1797217653}
+    actor: "user:alice → gateway:9443"
+    body: {"order_id": "o-40573d90ae14", "item": "x", "amount": 1, "currency": "VND", "user": "alice", "subject": "42118cd3-04a3-414e-a4e5-051045d30b3c", "tenant": "t-alpha", "received_from": "spiffe://nt2205.lab/ns/edge/sa/gateway", "route": "direct", "created_at": "2026-12-14T03:02:44.822Z", "policy_version": "1.0.0", "payment_status": 0, "delegation_error": "invalid_scope", "delegation_reason": "scope_exceeds_subject"}
+- AT08-10: Không có token người dùng ở biên
+    {"tls_version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384", "trace_id": "0c08873f6f3c3baf56a6159a4be3d460"}
+    actor: "user:anonymous → gateway:9443"
+    body: {"error": "invalid_token", "reason": "bearer_missing"}
+    WWW-Authenticate: Bearer realm="nt2205"
+- AT10-01: order-svc chuyển tiếp nguyên token Keycloak của alice tới payment-svc
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "tls_version": "TLSv1.3", "trace_id": "59224f75d9ae287a7c9c22e2974924c2"}
+    bearer: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:f7c87c7b-da74-8e41-bc08-48c23fc68ce9", "ttl_s": 300, "exp": 1797217652}
+    actor: "order-svc"
+    body: {"error": "invalid_token", "reason": "delegation_typ_invalid"}
+    WWW-Authenticate: Bearer error="invalid_token", error_description="delegation_typ_invalid"
+- AT10-02: như trên qua đường proxy
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/edge/sa/gateway", "tls_version": "TLSv1.3", "trace_id": "f793b6fd522299336a7c999b004f0968"}
+    bearer: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:f7c87c7b-da74-8e41-bc08-48c23fc68ce9", "ttl_s": 300, "exp": 1797217652}
+    actor: "order-svc"
+    body: {"error": "invalid_token", "reason": "delegation_typ_invalid"}
+    WWW-Authenticate: Bearer error="invalid_token", error_description="delegation_typ_invalid"
+- AT10-03: order-svc gọi payment-svc không kèm token ủy quyền
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "tls_version": "TLSv1.3", "trace_id": "2d47628707f0298f09929deb78b292c0"}
+    actor: "order-svc"
+    body: {"error": "forbidden", "reason": "token_required", "policy_version": "1.0.0", "rule": "P4"}
+- AT11-01: Xin scope rộng hơn token người dùng (payments:read)
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/security/sa/sts", "trace_id": "e754876f9e8b0d5681ba571f1990f834"}
+    subject: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:f7c87c7b-da74-8e41-bc08-48c23fc68ce9", "ttl_s": 300, "exp": 1797217652}
+    actor: "order-svc"
+    requested: {"audience": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create payments:read", "resource": null}
+    body: {"error": "invalid_scope", "error_description": "scope_exceeds_subject"}
+- AT11-02: Xin scope không ủy quyền được cho payment-svc (orders:create)
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/security/sa/sts", "trace_id": "648ebbcc366ad069910daf97c1e0d892"}
+    subject: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:f7c87c7b-da74-8e41-bc08-48c23fc68ce9", "ttl_s": 300, "exp": 1797217652}
+    actor: "order-svc"
+    requested: {"audience": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "orders:create", "resource": null}
+    body: {"error": "invalid_scope", "error_description": "exchange_scope_not_delegable"}
+- AT11-03: Xin token cho audience khác (report-svc)
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/security/sa/sts", "trace_id": "43e63c3b07dea2fe6ee6822ae049ed2a"}
+    subject: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:f7c87c7b-da74-8e41-bc08-48c23fc68ce9", "ttl_s": 300, "exp": 1797217652}
+    actor: "order-svc"
+    requested: {"audience": "spiffe://nt2205.lab/ns/shop/sa/report-svc", "scope": "payments:create", "resource": null}
+    body: {"error": "invalid_target", "error_description": "exchange_target_not_allowed"}
+- AT11-04: Xin token cho chính sts
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/security/sa/sts", "trace_id": "ed98fd79b1466e90ca8e965045d76c32"}
+    subject: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:f7c87c7b-da74-8e41-bc08-48c23fc68ce9", "ttl_s": 300, "exp": 1797217652}
+    actor: "order-svc"
+    requested: {"audience": "spiffe://nt2205.lab/ns/security/sa/sts", "scope": "payments:create", "resource": null}
+    body: {"error": "invalid_target", "error_description": "exchange_target_not_allowed"}
+- AT11-05: Sửa claim scope trong token người dùng (giữ chữ ký)
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/security/sa/sts", "trace_id": "d30ebfce801fa6a2327d69f0511b1527"}
+    subject: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "payments:create payments:read payments:refund", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:f7c87c7b-da74-8e41-bc08-48c23fc68ce9", "ttl_s": 300, "exp": 1797217652}
+    actor: "order-svc"
+    requested: {"audience": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create", "resource": null}
+    body: {"error": "invalid_grant", "error_description": "subject_token_signature_invalid"}
+- AT11-06: Token người dùng alg=none
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/security/sa/sts", "trace_id": "aa2e47509fa75d9c8a175ae23a4a24ae"}
+    subject: {"alg": "none", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:f7c87c7b-da74-8e41-bc08-48c23fc68ce9", "ttl_s": 300, "exp": 1797217652}
+    actor: "order-svc"
+    requested: {"audience": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create", "resource": null}
+    body: {"error": "invalid_grant", "error_description": "subject_token_alg_not_allowed"}
+- AT11-07: report-svc (SVID hợp lệ) đổi token carol lấy quyền payment-svc
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/report-svc", "client_serial": "9fb8308f8b3a9e3a11dad6a4d88d7746", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/security/sa/sts", "trace_id": "ed412652cbcadd2fbf39cc4d03fcc8a8"}
+    subject: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "f359e248-15f5-469a-9025-b4cfb987db3b", "aud": "spiffe://nt2205.lab/ns/shop/sa/report-svc", "azp": "shop-cli", "scope": "openid payments:read reports:read", "tenant": "t-alpha", "preferred_username": "carol", "typ": "Bearer", "jti": "onrtro:7fd0be0c-657e-382e-6fb7-882ec3289e6c", "ttl_s": 300, "exp": 1797217656}
+    actor: "report-svc"
+    requested: {"audience": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:read", "resource": null}
+    body: {"error": "forbidden", "reason": "caller_not_permitted", "policy_version": "1.0.0", "rule": null}
+- AT11-08: report-svc trình JWT-SVID của order-svc làm actor_token (bị đánh cắp)
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/report-svc", "client_serial": "9fb8308f8b3a9e3a11dad6a4d88d7746", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/security/sa/sts", "trace_id": "4c31ec1e6cefa17399922640ecd14d79"}
+    subject: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:f7c87c7b-da74-8e41-bc08-48c23fc68ce9", "ttl_s": 300, "exp": 1797217652}
+    actor: "report-svc"
+    requested: {"audience": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create", "resource": null}
+    body: {"error": "invalid_grant", "error_description": "actor_mismatch"}
+- AT11-09a: Cấp token ủy quyền (dùng làm subject_token ở AT11-09)
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/security/sa/sts", "trace_id": "253b663dadcf961946edb86f6c3607a3"}
+    subject: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:f7c87c7b-da74-8e41-bc08-48c23fc68ce9", "ttl_s": 300, "exp": 1797217652}
+    actor: "order-svc"
+    issued: {"alg": "ES256", "typ_hdr": "nt2205-delegation+jwt", "kid": "c3ClDU3LIQpyDKUILPGn8n8vyigu987YGj_5rRS05Mg", "iss": "spiffe://nt2205.lab/ns/security/sa/sts", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create", "tenant": "t-alpha", "preferred_username": "alice", "act": {"sub": "spiffe://nt2205.lab/ns/shop/sa/order-svc"}, "cnf": {"x5t#S256": "zIhKSQz_cXBMoXFwXm-jMEPqeXdVFK5OJNbzt55IsLQ"}, "jti": "3G_ZsElsldP0OzPLZ9KU1A", "ttl_s": 120, "exp": 1797217496}
+    requested: {"audience": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create", "resource": null}
+    body: {"issued_token_type": "urn:ietf:params:oauth:token-type:access_token", "token_type": "Bearer", "expires_in": 120, "scope": "payments:create", "access_token": "<redacted>"}
+- AT11-09: Dùng token ủy quyền làm subject_token (đổi lồng nhau)
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/security/sa/sts", "trace_id": "81ef99c9f674d9827e7c86248238240b"}
+    subject: {"alg": "ES256", "typ_hdr": "nt2205-delegation+jwt", "kid": "c3ClDU3LIQpyDKUILPGn8n8vyigu987YGj_5rRS05Mg", "iss": "spiffe://nt2205.lab/ns/security/sa/sts", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create", "tenant": "t-alpha", "preferred_username": "alice", "act": {"sub": "spiffe://nt2205.lab/ns/shop/sa/order-svc"}, "cnf": {"x5t#S256": "zIhKSQz_cXBMoXFwXm-jMEPqeXdVFK5OJNbzt55IsLQ"}, "jti": "3G_ZsElsldP0OzPLZ9KU1A", "ttl_s": 120, "exp": 1797217496}
+    actor: "order-svc"
+    requested: {"audience": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create", "resource": null}
+    body: {"error": "invalid_grant", "error_description": "subject_token_kid_unknown"}
+- AT11-10a: Cấp token ủy quyền cho ca phát lại
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/security/sa/sts", "trace_id": "940708afa6307e1ab3098aafc581dc23"}
+    subject: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:f7c87c7b-da74-8e41-bc08-48c23fc68ce9", "ttl_s": 300, "exp": 1797217652}
+    actor: "order-svc"
+    issued: {"alg": "ES256", "typ_hdr": "nt2205-delegation+jwt", "kid": "c3ClDU3LIQpyDKUILPGn8n8vyigu987YGj_5rRS05Mg", "iss": "spiffe://nt2205.lab/ns/security/sa/sts", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create", "tenant": "t-alpha", "preferred_username": "alice", "act": {"sub": "spiffe://nt2205.lab/ns/shop/sa/order-svc"}, "cnf": {"x5t#S256": "zIhKSQz_cXBMoXFwXm-jMEPqeXdVFK5OJNbzt55IsLQ"}, "jti": "OgFqwiHjm929yqreXlAuyw", "ttl_s": 120, "exp": 1797217498}
+    requested: {"audience": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create", "resource": null}
+    body: {"issued_token_type": "urn:ietf:params:oauth:token-type:access_token", "token_type": "Bearer", "expires_in": 120, "scope": "payments:create", "access_token": "<redacted>"}
+- AT11-10: Dùng token ủy quyền 2 lần (lần 2 ở repeats[0]: delegation_jti_replay)
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "tls_version": "TLSv1.3", "trace_id": "9cdd1f89793ec6946681fcacc8fd0cd0"}
+    bearer: {"alg": "ES256", "typ_hdr": "nt2205-delegation+jwt", "kid": "c3ClDU3LIQpyDKUILPGn8n8vyigu987YGj_5rRS05Mg", "iss": "spiffe://nt2205.lab/ns/security/sa/sts", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create", "tenant": "t-alpha", "preferred_username": "alice", "act": {"sub": "spiffe://nt2205.lab/ns/shop/sa/order-svc"}, "cnf": {"x5t#S256": "zIhKSQz_cXBMoXFwXm-jMEPqeXdVFK5OJNbzt55IsLQ"}, "jti": "OgFqwiHjm929yqreXlAuyw", "ttl_s": 120, "exp": 1797217498}
+    actor: "order-svc"
+    body: {"payment_id": "p-07f284094e258c9b", "order_id": "o-at11", "amount": 1, "currency": "VND", "subject": "42118cd3-04a3-414e-a4e5-051045d30b3c", "user": "alice", "tenant": "t-alpha", "actor": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "caller": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "authn": "mtls", "transport_peer": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "delegation_jti": "OgFqwiHjm929yqreXlAuyw", "scope": "payments:create", "policy_version": "1.0.0", "created_at": "2026-12-14T03:02:59.573Z", "served_by": "payment-svc-00007-deployment-756f545bdc-th59w", "server_svid_serial": "d36de0c9fd4d6a3fc206bc67045baa22"}
+    lặp lại: HTTP 401 {"error": "invalid_token", "reason": "delegation_jti_replay"}
+- AT11-11a: Cấp token ủy quyền cho ca token ở workload khác
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/security/sa/sts", "trace_id": "a1c68d94525887d4fa2936d3db8fec34"}
+    subject: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:f7c87c7b-da74-8e41-bc08-48c23fc68ce9", "ttl_s": 300, "exp": 1797217652}
+    actor: "order-svc"
+    issued: {"alg": "ES256", "typ_hdr": "nt2205-delegation+jwt", "kid": "c3ClDU3LIQpyDKUILPGn8n8vyigu987YGj_5rRS05Mg", "iss": "spiffe://nt2205.lab/ns/security/sa/sts", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create", "tenant": "t-alpha", "preferred_username": "alice", "act": {"sub": "spiffe://nt2205.lab/ns/shop/sa/order-svc"}, "cnf": {"x5t#S256": "zIhKSQz_cXBMoXFwXm-jMEPqeXdVFK5OJNbzt55IsLQ"}, "jti": "8K9gwQu190699H_si_f2eQ", "ttl_s": 120, "exp": 1797217500}
+    requested: {"audience": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create", "resource": null}
+    body: {"issued_token_type": "urn:ietf:params:oauth:token-type:access_token", "token_type": "Bearer", "expires_in": 120, "scope": "payments:create", "access_token": "<redacted>"}
+- AT11-11: report-svc trình token ủy quyền cấp cho order-svc
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/report-svc", "client_serial": "9fb8308f8b3a9e3a11dad6a4d88d7746", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "tls_version": "TLSv1.3", "trace_id": "8eb9ad7f1410de969ab53a57023c4f14"}
+    bearer: {"alg": "ES256", "typ_hdr": "nt2205-delegation+jwt", "kid": "c3ClDU3LIQpyDKUILPGn8n8vyigu987YGj_5rRS05Mg", "iss": "spiffe://nt2205.lab/ns/security/sa/sts", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create", "tenant": "t-alpha", "preferred_username": "alice", "act": {"sub": "spiffe://nt2205.lab/ns/shop/sa/order-svc"}, "cnf": {"x5t#S256": "zIhKSQz_cXBMoXFwXm-jMEPqeXdVFK5OJNbzt55IsLQ"}, "jti": "8K9gwQu190699H_si_f2eQ", "ttl_s": 120, "exp": 1797217500}
+    actor: "report-svc"
+    body: {"error": "invalid_token", "reason": "delegation_actor_mismatch"}
+    WWW-Authenticate: Bearer error="invalid_token", error_description="delegation_actor_mismatch"
+- AT11-12: Sửa scope trong token ủy quyền (giữ chữ ký)
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "tls_version": "TLSv1.3", "trace_id": "9952f0e97124b4150e2865f757d0c802"}
+    bearer: {"alg": "ES256", "typ_hdr": "nt2205-delegation+jwt", "kid": "c3ClDU3LIQpyDKUILPGn8n8vyigu987YGj_5rRS05Mg", "iss": "spiffe://nt2205.lab/ns/security/sa/sts", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create payments:read payments:refund", "tenant": "t-alpha", "preferred_username": "alice", "act": {"sub": "spiffe://nt2205.lab/ns/shop/sa/order-svc"}, "cnf": {"x5t#S256": "zIhKSQz_cXBMoXFwXm-jMEPqeXdVFK5OJNbzt55IsLQ"}, "jti": "8K9gwQu190699H_si_f2eQ", "ttl_s": 120, "exp": 1797217500}
+    actor: "order-svc"
+    body: {"error": "invalid_token", "reason": "delegation_signature_invalid"}
+    WWW-Authenticate: Bearer error="invalid_token", error_description="delegation_signature_invalid"
+- AT11-13: Token ủy quyền alg=none
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "tls_version": "TLSv1.3", "trace_id": "1ce32dbf3dc6ceb32e01aab594fa319f"}
+    bearer: {"alg": "none", "typ_hdr": "nt2205-delegation+jwt", "kid": "c3ClDU3LIQpyDKUILPGn8n8vyigu987YGj_5rRS05Mg", "iss": "spiffe://nt2205.lab/ns/security/sa/sts", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create", "tenant": "t-alpha", "preferred_username": "alice", "act": {"sub": "spiffe://nt2205.lab/ns/shop/sa/order-svc"}, "cnf": {"x5t#S256": "zIhKSQz_cXBMoXFwXm-jMEPqeXdVFK5OJNbzt55IsLQ"}, "jti": "8K9gwQu190699H_si_f2eQ", "ttl_s": 120, "exp": 1797217500}
+    actor: "order-svc"
+    body: {"error": "invalid_token", "reason": "delegation_alg_not_allowed"}
+    WWW-Authenticate: Bearer error="invalid_token", error_description="delegation_alg_not_allowed"
+- AT11-14: Token order-svc dùng từ pod khác mang SVID order-svc khác (cnf x5t#S256)
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "25fa91592a09ce660c1bd507b983e023", "client_cert": "minted", "trace_id": "0442ba621a3b8099f46f6420b39a1271"}
+    bearer: {"alg": "ES256", "typ_hdr": "nt2205-delegation+jwt", "kid": "c3ClDU3LIQpyDKUILPGn8n8vyigu987YGj_5rRS05Mg", "iss": "spiffe://nt2205.lab/ns/security/sa/sts", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create", "tenant": "t-alpha", "preferred_username": "alice", "act": {"sub": "spiffe://nt2205.lab/ns/shop/sa/order-svc"}, "cnf": {"x5t#S256": "zIhKSQz_cXBMoXFwXm-jMEPqeXdVFK5OJNbzt55IsLQ"}, "jti": "8K9gwQu190699H_si_f2eQ", "ttl_s": 120, "exp": 1797217500}
+    actor: "rogue (SVID order-svc mint)"
+    body: {"error": "invalid_token", "reason": "delegation_cnf_mismatch"}
+    WWW-Authenticate: Bearer error="invalid_token", error_description="delegation_cnf_mismatch"
+- AT11-15a: Cấp token ủy quyền cho ca dùng đúng (đối chứng cho AT11-14)
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/security/sa/sts", "trace_id": "9dc0a1b4a57e91fafdfedb91226c3f35"}
+    subject: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:f7c87c7b-da74-8e41-bc08-48c23fc68ce9", "ttl_s": 300, "exp": 1797217652}
+    actor: "order-svc"
+    issued: {"alg": "ES256", "typ_hdr": "nt2205-delegation+jwt", "kid": "c3ClDU3LIQpyDKUILPGn8n8vyigu987YGj_5rRS05Mg", "iss": "spiffe://nt2205.lab/ns/security/sa/sts", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create", "tenant": "t-alpha", "preferred_username": "alice", "act": {"sub": "spiffe://nt2205.lab/ns/shop/sa/order-svc"}, "cnf": {"x5t#S256": "zIhKSQz_cXBMoXFwXm-jMEPqeXdVFK5OJNbzt55IsLQ"}, "jti": "4lfOTsdXtvX_18nmqlTiBg", "ttl_s": 120, "exp": 1797217504}
+    requested: {"audience": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create", "resource": null}
+    body: {"issued_token_type": "urn:ietf:params:oauth:token-type:access_token", "token_type": "Bearer", "expires_in": 120, "scope": "payments:create", "access_token": "<redacted>"}
+- AT11-15: Đối chứng: chính token đó ở đúng pod order-svc
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "tls_version": "TLSv1.3", "trace_id": "00350cee322bb3f996ec0836705a1e3a"}
+    bearer: {"alg": "ES256", "typ_hdr": "nt2205-delegation+jwt", "kid": "c3ClDU3LIQpyDKUILPGn8n8vyigu987YGj_5rRS05Mg", "iss": "spiffe://nt2205.lab/ns/security/sa/sts", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create", "tenant": "t-alpha", "preferred_username": "alice", "act": {"sub": "spiffe://nt2205.lab/ns/shop/sa/order-svc"}, "cnf": {"x5t#S256": "zIhKSQz_cXBMoXFwXm-jMEPqeXdVFK5OJNbzt55IsLQ"}, "jti": "4lfOTsdXtvX_18nmqlTiBg", "ttl_s": 120, "exp": 1797217504}
+    actor: "order-svc"
+    body: {"payment_id": "p-f8a2b72b747bf8eb", "order_id": "o-at11", "amount": 1, "currency": "VND", "subject": "42118cd3-04a3-414e-a4e5-051045d30b3c", "user": "alice", "tenant": "t-alpha", "actor": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "caller": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "authn": "mtls", "transport_peer": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "delegation_jti": "4lfOTsdXtvX_18nmqlTiBg", "scope": "payments:create", "policy_version": "1.0.0", "created_at": "2026-12-14T03:03:05.891Z", "served_by": "payment-svc-00007-deployment-756f545bdc-th59w", "server_svid_serial": "d36de0c9fd4d6a3fc206bc67045baa22"}
+- AT11-16a: Cấp token ủy quyền cho ca scope payments:read
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/security/sa/sts", "trace_id": "80e4d0e16450c38b83391992cb1a4435"}
+    subject: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:read payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:286927ff-7963-257b-ebe2-86534693f205", "ttl_s": 300, "exp": 1797217653}
+    actor: "order-svc"
+    issued: {"alg": "ES256", "typ_hdr": "nt2205-delegation+jwt", "kid": "c3ClDU3LIQpyDKUILPGn8n8vyigu987YGj_5rRS05Mg", "iss": "spiffe://nt2205.lab/ns/security/sa/sts", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:read", "tenant": "t-alpha", "preferred_username": "alice", "act": {"sub": "spiffe://nt2205.lab/ns/shop/sa/order-svc"}, "cnf": {"x5t#S256": "zIhKSQz_cXBMoXFwXm-jMEPqeXdVFK5OJNbzt55IsLQ"}, "jti": "EKoOXUE9DGVG5pRH7_bVnw", "ttl_s": 120, "exp": 1797217506}
+    requested: {"audience": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:read", "resource": null}
+    body: {"issued_token_type": "urn:ietf:params:oauth:token-type:access_token", "token_type": "Bearer", "expires_in": 120, "scope": "payments:read", "access_token": "<redacted>"}
+- AT11-16: Token ủy quyền scope payments:read dùng để tạo thanh toán
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "tls_version": "TLSv1.3", "trace_id": "57febbea38bc844b2b5123ff6a93ddde"}
+    bearer: {"alg": "ES256", "typ_hdr": "nt2205-delegation+jwt", "kid": "c3ClDU3LIQpyDKUILPGn8n8vyigu987YGj_5rRS05Mg", "iss": "spiffe://nt2205.lab/ns/security/sa/sts", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:read", "tenant": "t-alpha", "preferred_username": "alice", "act": {"sub": "spiffe://nt2205.lab/ns/shop/sa/order-svc"}, "cnf": {"x5t#S256": "zIhKSQz_cXBMoXFwXm-jMEPqeXdVFK5OJNbzt55IsLQ"}, "jti": "EKoOXUE9DGVG5pRH7_bVnw", "ttl_s": 120, "exp": 1797217506}
+    actor: "order-svc"
+    body: {"error": "forbidden", "reason": "scope_insufficient", "policy_version": "1.0.0", "rule": "P4"}
+- AT11-17a: Cấp token ủy quyền cho ca hết hạn
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/security/sa/sts", "trace_id": "0b334003cd72e7306ccd24249009f339"}
+    subject: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:f7c87c7b-da74-8e41-bc08-48c23fc68ce9", "ttl_s": 300, "exp": 1797217652}
+    actor: "order-svc"
+    issued: {"alg": "ES256", "typ_hdr": "nt2205-delegation+jwt", "kid": "c3ClDU3LIQpyDKUILPGn8n8vyigu987YGj_5rRS05Mg", "iss": "spiffe://nt2205.lab/ns/security/sa/sts", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create", "tenant": "t-alpha", "preferred_username": "alice", "act": {"sub": "spiffe://nt2205.lab/ns/shop/sa/order-svc"}, "cnf": {"x5t#S256": "zIhKSQz_cXBMoXFwXm-jMEPqeXdVFK5OJNbzt55IsLQ"}, "jti": "5rNNR4oZAyFCLqBZ7wmv4w", "ttl_s": 120, "exp": 1797217508}
+    requested: {"audience": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create", "resource": null}
+    body: {"issued_token_type": "urn:ietf:params:oauth:token-type:access_token", "token_type": "Bearer", "expires_in": 120, "scope": "payments:create", "access_token": "<redacted>"}
+- AT11-17: Token ủy quyền quá 2 phút (130 s sau khi cấp)
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "tls_version": "TLSv1.3", "trace_id": "d4fae0b6b49c60ba947c763f6e283846"}
+    bearer: {"alg": "ES256", "typ_hdr": "nt2205-delegation+jwt", "kid": "c3ClDU3LIQpyDKUILPGn8n8vyigu987YGj_5rRS05Mg", "iss": "spiffe://nt2205.lab/ns/security/sa/sts", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create", "tenant": "t-alpha", "preferred_username": "alice", "act": {"sub": "spiffe://nt2205.lab/ns/shop/sa/order-svc"}, "cnf": {"x5t#S256": "zIhKSQz_cXBMoXFwXm-jMEPqeXdVFK5OJNbzt55IsLQ"}, "jti": "5rNNR4oZAyFCLqBZ7wmv4w", "ttl_s": 120, "exp": 1797217508}
+    actor: "order-svc"
+    body: {"error": "invalid_token", "reason": "delegation_expired"}
+    WWW-Authenticate: Bearer error="invalid_token", error_description="delegation_expired"
+- G4-T01: Token alice
+    claims: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:0cfa796b-1fde-15b9-b7b3-88530f78d579", "ttl_s": 300, "exp": 1797217831}
+    actor: "user:alice"
+- AT09-00: Đối chứng trước khi tắt OPA
+    {"tls_version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384", "trace_id": "2b0875601bf18425e3be2d3f0367a92e"}
+    bearer: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:0cfa796b-1fde-15b9-b7b3-88530f78d579", "ttl_s": 300, "exp": 1797217831}
+    actor: "user:alice → gateway:9443"
+    body: {"order_id": "o-b86eee41701d", "item": "before", "amount": 1, "currency": "VND", "user": "alice", "subject": "42118cd3-04a3-414e-a4e5-051045d30b3c", "tenant": "t-alpha", "received_from": "spiffe://nt2205.lab/ns/edge/sa/gateway", "route": "direct", "created_at": "2026-12-14T03:05:32.305Z", "policy_version": "1.0.0", "delegation": {"scope": "payments:create", "expires_in": 120}, "payment_status": 201, "payment": {"payment_id": "p-a62fc613f3e68b3b", "order_id": "o-b86eee41701d", "amount": 1, "currency": "VND", "subject": "42118cd3-04a3-414e-a4e5-051045d30b3c", "user": "alice", "tenant": "t-alpha", "actor": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "caller": "spiffe://nt2205.lab/ns/shop/sa/ord
+- AT09-00a: Cấp token ủy quyền khi OPA còn chạy (dùng ở AT09-02)
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/security/sa/sts", "trace_id": "27b1e140a484f91184b7948899ed43da"}
+    subject: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:0cfa796b-1fde-15b9-b7b3-88530f78d579", "ttl_s": 300, "exp": 1797217831}
+    actor: "order-svc"
+    issued: {"alg": "ES256", "typ_hdr": "nt2205-delegation+jwt", "kid": "c3ClDU3LIQpyDKUILPGn8n8vyigu987YGj_5rRS05Mg", "iss": "spiffe://nt2205.lab/ns/security/sa/sts", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create", "tenant": "t-alpha", "preferred_username": "alice", "act": {"sub": "spiffe://nt2205.lab/ns/shop/sa/order-svc"}, "cnf": {"x5t#S256": "zIhKSQz_cXBMoXFwXm-jMEPqeXdVFK5OJNbzt55IsLQ"}, "jti": "MzUeFUiIrluqEAxu24jrlQ", "ttl_s": 120, "exp": 1797217653}
+    requested: {"audience": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create", "resource": null}
+    body: {"issued_token_type": "urn:ietf:params:oauth:token-type:access_token", "token_type": "Bearer", "expires_in": 120, "scope": "payments:create", "access_token": "<redacted>"}
+- AT09-01: OPA 0 pod (Service không endpoint, SYN bị bỏ → hết 1 s): order-svc từ chối dù token hợp lệ
+    {"tls_version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384", "trace_id": "504d6e991bd0f11e4732a19fcb4cafa5"}
+    bearer: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:0cfa796b-1fde-15b9-b7b3-88530f78d579", "ttl_s": 300, "exp": 1797217831}
+    actor: "user:alice → gateway:9443"
+    body: {"error": "forbidden", "reason": "pdp_timeout", "policy_version": null, "rule": null}
+- AT09-02: Token ủy quyền hợp lệ (cấp trước) nhưng PDP không trả lời
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "tls_version": "TLSv1.3", "trace_id": "3909ca7cce7346d3610b0c48c9ad2248"}
+    bearer: {"alg": "ES256", "typ_hdr": "nt2205-delegation+jwt", "kid": "c3ClDU3LIQpyDKUILPGn8n8vyigu987YGj_5rRS05Mg", "iss": "spiffe://nt2205.lab/ns/security/sa/sts", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create", "tenant": "t-alpha", "preferred_username": "alice", "act": {"sub": "spiffe://nt2205.lab/ns/shop/sa/order-svc"}, "cnf": {"x5t#S256": "zIhKSQz_cXBMoXFwXm-jMEPqeXdVFK5OJNbzt55IsLQ"}, "jti": "MzUeFUiIrluqEAxu24jrlQ", "ttl_s": 120, "exp": 1797217653}
+    actor: "order-svc"
+    body: {"error": "forbidden", "reason": "pdp_timeout", "policy_version": null, "rule": null}
+- AT09-03: sts không cấp token khi PDP không trả lời
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "client_serial": "3673e8e932923ec0eb36d2ea2b3c2758", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/security/sa/sts", "trace_id": "fc4f7a29cbbe53b13228ba5a3b6e5f04"}
+    subject: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:0cfa796b-1fde-15b9-b7b3-88530f78d579", "ttl_s": 300, "exp": 1797217831}
+    actor: "order-svc"
+    requested: {"audience": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "scope": "payments:create", "resource": null}
+    body: {"error": "temporarily_unavailable", "error_description": "pdp_timeout"}
+- AT09-04: Ca AT-08 khi OPA tắt: vẫn từ chối (lý do pdp_unavailable)
+    {"client_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/report-svc", "client_serial": "9fb8308f8b3a9e3a11dad6a4d88d7746", "client_cert": "workload-api", "server_spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/payment-svc", "tls_version": "TLSv1.3", "trace_id": "cb1f823b4e68af5a5bff0c105814274d"}
+    actor: "report-svc"
+    body: {"error": "forbidden", "reason": "pdp_timeout", "policy_version": null, "rule": null}
+- AT09-05: GET đơn khi OPA tắt
+    {"tls_version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384", "trace_id": "9e73bbd186303d6c444750c58d3cec1c"}
+    bearer: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:0cfa796b-1fde-15b9-b7b3-88530f78d579", "ttl_s": 300, "exp": 1797217831}
+    actor: "user:alice → gateway:9443"
+    body: {"error": "forbidden", "reason": "pdp_timeout", "policy_version": null, "rule": null}
+- AT09-06: OPA chạy nhưng bị NetworkPolicy chặn (kube-router REJECT → kết nối bị từ chối) → từ chối
+    {"tls_version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384", "trace_id": "c0d0c9cbf3c087b528a5042266f610eb"}
+    bearer: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:0cfa796b-1fde-15b9-b7b3-88530f78d579", "ttl_s": 300, "exp": 1797217831}
+    actor: "user:alice → gateway:9443"
+    body: {"error": "forbidden", "reason": "pdp_unavailable", "policy_version": null, "rule": null}
+- AT09-07: Sau khi khôi phục OPA: lại cho phép
+    {"tls_version": "TLSv1.3", "cipher": "TLS_AES_256_GCM_SHA384", "trace_id": "a12cbc2607539c1683c74fdb8c0975a8"}
+    bearer: {"alg": "ES256", "typ_hdr": "JWT", "kid": "MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg", "iss": "https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205", "sub": "42118cd3-04a3-414e-a4e5-051045d30b3c", "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "azp": "shop-cli", "scope": "openid orders:create payments:create", "tenant": "t-alpha", "preferred_username": "alice", "typ": "Bearer", "jti": "onrtro:0cfa796b-1fde-15b9-b7b3-88530f78d579", "ttl_s": 300, "exp": 1797217831}
+    actor: "user:alice → gateway:9443"
+    body: {"order_id": "o-0cbf36f16114", "item": "after", "amount": 1, "currency": "VND", "user": "alice", "subject": "42118cd3-04a3-414e-a4e5-051045d30b3c", "tenant": "t-alpha", "received_from": "spiffe://nt2205.lab/ns/edge/sa/gateway", "route": "direct", "created_at": "2026-12-14T03:06:28.134Z", "policy_version": "1.0.0", "delegation": {"scope": "payments:create", "expires_in": 120}, "payment_status": 201, "payment": {"payment_id": "p-3f7ba4a56d2b18ea", "order_id": "o-0cbf36f16114", "amount": 1, "currency": "VND", "subject": "42118cd3-04a3-414e-a4e5-051045d30b3c", "user": "alice", "tenant": "t-alpha", "actor": "spiffe://nt2205.lab/ns/shop/sa/order-svc", "caller": "spiffe://nt2205.lab/ns/shop/sa/orde

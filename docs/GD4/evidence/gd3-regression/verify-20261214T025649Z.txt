@@ -1,0 +1,63 @@
+# GĐ3 — xác thực service-to-service: luồng dương + cấu hình — 2026-12-14T02:56:57Z
+
+## 1. Image ghim theo digest (services/images.lock) và imageID kubelet báo
+gateway ghcr.io/just-vile/nt2205-gateway@sha256:c36a28ab49a10dea04616d356b79481b75c38d227e9cbad09200fbd375b80dca   # GHCR
+order-svc ghcr.io/just-vile/nt2205-order-svc@sha256:7bd3ba7024c6aa22c2e3ba2d9b7ce8145e969de780cd740b52aea80ba86ce8e0   # GHCR
+payment-svc ghcr.io/just-vile/nt2205-payment-svc@sha256:00eca0874afbd2e288fca2de2bb3b1ac2729e0161d3b847a2c4e097c4d6fb259   # GHCR
+report-svc ghcr.io/just-vile/nt2205-report-svc@sha256:36e91e691585a3f63e2a67291dfa01103948aba16717feaf544438872318fcda   # GHCR
+sts ghcr.io/just-vile/nt2205-sts@sha256:ece113ba512a2b8c09c8ac65e1736a94a5e7da0c5a4941e8dfacfeccf2532e26   # GHCR
+  gateway      pod gateway-5455954759-pfwk5                       imageID ghcr.io/just-vile/nt2205-gateway@sha256:c36a28ab49a10dea04616d356b79481b75c38d227e9cbad09200fbd375b80dca
+  order-svc    pod order-svc-7899dd6c99-pqwgc                     imageID ghcr.io/just-vile/nt2205-order-svc@sha256:7bd3ba7024c6aa22c2e3ba2d9b7ce8145e969de780cd740b52aea80ba86ce8e0
+  report-svc   pod report-svc-5d55b5b78b-kwsv6                    imageID ghcr.io/just-vile/nt2205-report-svc@sha256:36e91e691585a3f63e2a67291dfa01103948aba16717feaf544438872318fcda
+  payment-svc  pod payment-svc-00007-deployment-756f545bdc-th59w  imageID ghcr.io/just-vile/nt2205-payment-svc@sha256:00eca0874afbd2e288fca2de2bb3b1ac2729e0161d3b847a2c4e097c4d6fb259
+
+## 2. ClusterSPIFFEID payment-svc + entry SPIRE của pod payment-svc đang chạy (selector image = digest)
+["k8s:ns:shop","k8s:sa:payment-svc","k8s:container-image:ghcr.io/just-vile/nt2205-payment-svc@sha256:00eca0874afbd2e288fca2de2bb3b1ac2729e0161d3b847a2c4e097c4d6fb259"]
+  SPIFFE ID               : spiffe://nt2205.lab/ns/shop/sa/payment-svc
+  Selector                : k8s:container-image:ghcr.io/just-vile/nt2205-payment-svc@sha256:00eca0874afbd2e288fca2de2bb3b1ac2729e0161d3b847a2c4e097c4d6fb259
+  Selector                : k8s:ns:shop
+  Selector                : k8s:pod-uid:41cd75f4-7708-46f6-85df-595e3a538665
+  Selector                : k8s:sa:payment-svc
+
+## 3. SVID của từng service (GET /svid, chỉ dữ liệu công khai)
+  gateway      spiffe://nt2205.lab/ns/edge/sa/gateway         khớp=True serial 89d3be729e21f5630b93bb8d2b696798 TTL 3610 s secp256r1 chain 3 bundle ['a664e01a25840a7b']
+  order-svc    spiffe://nt2205.lab/ns/shop/sa/order-svc       khớp=True serial 3673e8e932923ec0eb36d2ea2b3c2758 TTL 3610 s secp256r1 chain 3 bundle ['a664e01a25840a7b']
+  report-svc   spiffe://nt2205.lab/ns/shop/sa/report-svc      khớp=True serial 9fb8308f8b3a9e3a11dad6a4d88d7746 TTL 3610 s secp256r1 chain 3 bundle ['a664e01a25840a7b']
+  payment-svc  spiffe://nt2205.lab/ns/shop/sa/payment-svc     khớp=True serial d36de0c9fd4d6a3fc206bc67045baa22 TTL 3610 s secp256r1 chain 3 bundle ['a664e01a25840a7b']
+
+## 4. Luồng dương
+C-01 (Luồng đặt hàng: gateway → order-svc (mTLS) → payment-svc qua route direct)
+   gateway → order-svc: HTTP 403, server spiffe://nt2205.lab/ns/shop/sa/order-svc serial 3673e8e932923ec0eb36d2ea2b3c2758, TLSv1.3 TLS_AES_256_GCM_SHA384
+   order-svc → payment-svc: HTTP None, payment-svc thấy caller=None authn=None transport_peer=None user=None
+   trace_id a54143d988f699722fbb9952c1026320
+D-01 (Luồng đặt hàng: gateway → order-svc (mTLS) → payment-svc qua route proxy)
+   gateway → order-svc: HTTP 403, server spiffe://nt2205.lab/ns/shop/sa/order-svc serial 3673e8e932923ec0eb36d2ea2b3c2758, TLSv1.3 TLS_AES_256_GCM_SHA384
+   order-svc → payment-svc: HTTP None, payment-svc thấy caller=None authn=None transport_peer=None user=None
+   trace_id fa34129676b60323e0dc0a59b705a57f
+
+## 5. Log payment-svc / gateway cho hai luồng trên (sự kiện authn, proxied)
+   {"ts": "2026-12-14T02:56:54.897Z", "service": "order-svc", "event": "authn", "decision": "allow", "reason": "ok", "caller": "spiffe://nt2205.lab/ns/edge/sa/gateway", "authn": "mtls", "listener": "mtls", "transport_peer": "spiffe://nt2205.lab/ns/edge/sa/gateway", "trace_id": "a54143d988f699722fbb9952c1026320"}
+   {"ts": "2026-12-14T02:56:55.758Z", "service": "order-svc", "event": "authn", "decision": "allow", "reason": "ok", "caller": "spiffe://nt2205.lab/ns/edge/sa/gateway", "authn": "mtls", "listener": "mtls", "transport_peer": "spiffe://nt2205.lab/ns/edge/sa/gateway", "trace_id": "fa34129676b60323e0dc0a59b705a57f"}
+
+## 6. Cấu hình listener (Service, cổng)
+NAME                        TYPE           CLUSTER-IP      EXTERNAL-IP                                          PORT(S)                                     AGE     SELECTOR
+order-svc                   ClusterIP      10.43.51.182    <none>                                               8443/TCP                                    3d18h   app.kubernetes.io/name=order-svc
+payment-svc                 ExternalName   <none>          kourier-internal.knative-serving.svc.cluster.local   80/TCP                                      3d22h   <none>
+payment-svc-00002           ClusterIP      10.43.115.233   <none>                                               80/TCP,443/TCP                              3d18h   <none>
+payment-svc-00002-private   ClusterIP      10.43.158.73    <none>                                               80/TCP,443/TCP,9090/TCP,9091/TCP,8012/TCP   3d18h   serving.knative.dev/revisionUID=f786fa5c-a589-4d9e-b44b-fd3f9e59096c
+payment-svc-00003           ClusterIP      10.43.89.211    <none>                                               80/TCP,443/TCP                              3d18h   <none>
+payment-svc-00003-private   ClusterIP      10.43.228.193   <none>                                               80/TCP,443/TCP,9090/TCP,9091/TCP,8012/TCP   3d18h   serving.knative.dev/revisionUID=32427ce3-334f-44f3-8cdc-078d888010b5
+payment-svc-00004           ClusterIP      10.43.255.226   <none>                                               80/TCP,443/TCP                              3d18h   <none>
+payment-svc-00004-private   ClusterIP      10.43.162.31    <none>                                               80/TCP,443/TCP,9090/TCP,9091/TCP,8012/TCP   3d18h   serving.knative.dev/revisionUID=0d0a53a1-506b-42a0-a303-7375eaad5716
+payment-svc-00005           ClusterIP      10.43.209.1     <none>                                               80/TCP,443/TCP                              3d17h   <none>
+payment-svc-00005-private   ClusterIP      10.43.158.10    <none>                                               80/TCP,443/TCP,9090/TCP,9091/TCP,8012/TCP   3d17h   serving.knative.dev/revisionUID=a614c4ee-d9c7-403f-a0c3-f77f6167f028
+payment-svc-00006           ClusterIP      10.43.167.200   <none>                                               80/TCP,443/TCP                              20m     <none>
+payment-svc-00006-private   ClusterIP      10.43.177.131   <none>                                               80/TCP,443/TCP,9090/TCP,9091/TCP,8012/TCP   20m     serving.knative.dev/revisionUID=a57d95c6-727d-477a-ae94-8998d779610e
+payment-svc-00007           ClusterIP      10.43.113.53    <none>                                               80/TCP,443/TCP                              6m52s   <none>
+payment-svc-00007-private   ClusterIP      10.43.37.247    <none>                                               80/TCP,443/TCP,9090/TCP,9091/TCP,8012/TCP   6m52s   serving.knative.dev/revisionUID=228b16b3-7b2d-4d63-963a-c1674c44f2da
+payment-svc-mtls            ClusterIP      10.43.62.179    <none>                                               8443/TCP                                    3d18h   app.kubernetes.io/name=payment-svc
+report-svc                  ClusterIP      10.43.141.140   <none>                                               8443/TCP                                    3d18h   app.kubernetes.io/name=report-svc
+NAME      TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)             AGE     SELECTOR
+gateway   ClusterIP   10.43.248.163   <none>        8443/TCP,9443/TCP   3d18h   app.kubernetes.io/name=gateway
+NAME          URL                               LATESTCREATED       LATESTREADY         READY   REASON
+payment-svc   http://payment-svc.shop.example   payment-svc-00007   payment-svc-00007   True    

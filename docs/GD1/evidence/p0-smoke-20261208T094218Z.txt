@@ -1,0 +1,35 @@
+# GĐ1 — Baseline P0 smoke test — 2026-12-08T09:42:18Z
+order-svc-76468f7fdd-n6x2d Running 10.42.1.17 wk-01
+payment-svc-78945f8d88-485n7 Running 10.42.1.18 wk-01
+report-svc-bb5679f9d-lfx5z Running 10.42.1.19 wk-01
+
+## 1. Luồng đặt hàng hợp lệ: client → order-svc → payment-svc → PostgreSQL
+POST /orders → HTTP 201 {"order_id":"61d942b0-d794-4c54-9790-7cd247e30512","status":"paid","payment_id":"6b0bf9ce-dfdd-4cad-931c-28690b062145"}
+GET /orders/61d942b0-d794-4c54-9790-7cd247e30512 → HTTP 200 {"order_id":"61d942b0-d794-4c54-9790-7cd247e30512","customer":"alice","item":"book","amount":"42.50","status":"paid","payment_id":"6b0bf9ce-dfdd-4cad-931c-28690b062145"}
+GET /report (report-svc) → HTTP 200 {"orders":1,"paid":1,"payments":1,"total_amount":42.5}
+
+## 2. payment-svc từ chối khi thiếu API key (cơ chế duy nhất của P0)
+order-svc gọi POST /payments không có key → HTTP 401 {"detail":"invalid API key"}
+
+## 3. Điểm yếu W6: report-svc (lẽ ra không có quyền) tạo được payment bằng key dùng chung — so với AT-08
+report-svc POST /payments → HTTP 201 {"payment_id":"405b74f7-ce56-4223-ad85-5432ad808bac"}
+
+## 4. Điểm yếu W1/W2: pod rogue cùng cụm (IP trong 10.42.0.0/16) + API key bị lộ
+IP của pod rogue: 10.42.1.20
+-- không có key →   HTTP/1.1 401 Unauthorized
+-- dùng API key dùng chung bị lộ (p0-cmk…) → {"payment_id":"04de02f2-e546-4a44-a3cf-31e451edeaa0"}
+-- đọc lại payment ban đầu (lộ số thẻ plaintext, W5) → {"payment_id":"6b0bf9ce-dfdd-4cad-931c-28690b062145","order_id":"61d942b0-d794-4c54-9790-7cd247e30512","amount":"42.50","card_number":"4111111111111111","caller_ip":"10.42.1.17"}
+
+## 5. Bảng payments: caller_ip là 'danh tính' duy nhất P0 ghi lại
+    id    | amount |   card_number    | caller_ip  | created_at 
+----------+--------+------------------+------------+------------
+ 04de02f2 |   5.00 | 4000000000000002 | 10.42.1.20 | 09:42:52
+ 405b74f7 | 999.00 | 4000000000000002 | 10.42.1.19 | 09:42:36
+ 6b0bf9ce |  42.50 | 4111111111111111 | 10.42.1.17 | 09:42:24
+(3 rows)
+
+Ánh xạ IP → pod (IP không cho biết service nào gọi):
+  10.42.1.17 p0/order-svc-76468f7fdd-n6x2d
+  10.42.1.18 p0/payment-svc-78945f8d88-485n7
+  10.42.1.19 p0/report-svc-bb5679f9d-lfx5z
+  10.42.1.20 rogue/attacker

@@ -1,0 +1,37 @@
+# GĐ3 — test âm Track C (mTLS) + Track D (RFC 9421 qua proxy) — 2026-12-14T03:00:42Z
+# Bảng đầy đủ: evidence/D3_authentication.csv; thô: docs/GD3/evidence/raw/negative-20261214T025712Z.jsonl, log server: negative-logs-20261214T025712Z.jsonl
+
+ID    AT               EXPECTED                         ACTUAL                           HTTP SERVER LOG                 KQ
+C-01                   allow ok                         deny error                       403                             FAIL
+C-02  AT-04            deny spiffe_id_not_allowed       deny rejected                    403                             FAIL
+C-03                   deny spiffe_id_not_allowed       deny spiffe_id_not_allowed                                       PASS
+C-04  AT-01            deny no_client_certificate       deny no_client_certificate            payment-svc:no_client_certificate PASS
+C-05  AT-03            deny chain_untrusted             deny chain_untrusted                  payment-svc:chain_untrusted PASS
+C-06  sai trust domain deny chain_untrusted             deny chain_untrusted                  payment-svc:chain_untrusted PASS
+C-07  đối chứng AT-05  allow ok                         deny rejected                    403                             FAIL
+C-08  AT-05            deny cert_expired                deny cert_expired                     payment-svc:cert_expired   PASS
+C-09                   deny tls_version_rejected        deny tls_version_rejected             payment-svc:tls_version_rejected PASS
+C-10                   deny not_tls                     deny not_tls                          payment-svc:not_tls        PASS
+C-11  AT-04            deny spiffe_id_not_allowed       deny rejected                    403                             FAIL
+C-12  AT-02            deny no_identity_issued          deny no_identity_issued                                          PASS
+C-13  đối chứng AT-02  allow ok                         allow ok                                                         PASS
+D-01                   allow ok                         deny error                       403                             FAIL
+D-02  đối chứng        allow ok                         deny ok                          403  payment-svc:ok             FAIL
+D-03  AT-06            deny nonce_replay                deny nonce_replay                401  payment-svc:nonce_replay   PASS
+D-04  AT-07            deny content_digest_mismatch     deny content_digest_mismatch     401  payment-svc:content_digest_mismatch PASS
+D-05  AT-07            deny signature_invalid           deny signature_invalid           401  payment-svc:signature_invalid PASS
+D-06  AT-07            deny signature_invalid           deny signature_invalid           401  payment-svc:signature_invalid PASS
+D-07  AT-07            deny signature_incomplete        deny signature_incomplete        401  payment-svc:signature_incomplete PASS
+D-08  AT-06            deny signature_missing           deny signature_missing           401  payment-svc:signature_missing PASS
+D-09  AT-06            deny signature_missing           deny signature_missing           401  payment-svc:signature_missing PASS
+D-10  AT-06            deny signature_invalid           deny signature_invalid           401  payment-svc:signature_invalid PASS
+D-11  AT-06            deny spiffe_id_not_allowed       deny jwt_sub_mismatch            401  payment-svc:jwt_sub_mismatch FAIL
+D-12                   deny jwt_audience_mismatch       deny jwt_audience_mismatch       401  payment-svc:jwt_audience_mismatch PASS
+D-13  AT-05            deny cert_expired                deny cert_expired                401  payment-svc:cert_expired   PASS
+D-14  AT-03            deny chain_untrusted             deny chain_untrusted             401  payment-svc:chain_untrusted PASS
+D-15  sai trust domain deny chain_untrusted             deny chain_untrusted             401  payment-svc:chain_untrusted PASS
+D-16  AT-01            deny signature_missing           deny signature_missing           401  payment-svc:signature_missing PASS
+D-17  AT-06            deny nonce_replay                deny nonce_replay                401  payment-svc:nonce_replay   PASS
+D-18  AT-06            deny signature_expired           deny signature_expired           401  payment-svc:signature_expired PASS
+
+24/31 ca đạt (quyết định và mã lý do khớp mong đợi).

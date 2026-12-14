@@ -1,0 +1,12 @@
+# knative-operator/knative-operator — operator cài Knative Serving theo CR trong serving.yaml.
+# Không đặt nodeSelector: wk-02 (taint security) và cp-01 (CriticalAddonsOnly) đều không nhận,
+# nên operator và Knative Serving + Kourier tự rơi vào wk-01 (worker ứng dụng).
+knative_operator:
+  knative_operator:
+    resources:
+      requests: {cpu: 50m, memory: 64Mi}
+      limits: {memory: 512Mi}
+  operator_webhook:
+    resources:
+      requests: {cpu: 50m, memory: 64Mi}
+      limits: {memory: 256Mi}

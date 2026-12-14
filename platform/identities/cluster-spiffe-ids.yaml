@@ -1,0 +1,101 @@
+# Registration entry của 5 service, khai báo bằng ClusterSPIFFEID (spire-controller-manager), không tạo bằng
+# lệnh `spire-server entry create`. Nguồn: registry.yaml (chốt GĐ0) và docs/GD0/identities.md.
+#
+# Mỗi ClusterSPIFFEID:
+#   - namespaceSelector + podSelector: pod nào được controller tạo entry (entry gắn selector k8s:pod-uid).
+#     Nhãn pod do người tạo pod tự đặt nên KHÔNG đủ để cấp danh tính, chỉ để chọn ứng viên.
+#   - workloadSelectorTemplates: selector mà SPIRE Agent kiểm lúc attest (hỏi kubelet), không giả được từ pod:
+#     k8s:ns + k8s:sa (+ k8s:container-image theo digest cho payment-svc). Pod gắn nhãn order-svc nhưng chạy
+#     bằng service account khác (hoặc image khác, với payment-svc) có entry nhưng không attest được → không có SVID.
+#   - Không có ClusterSPIFFEID nào chọn namespace `rogue`; ID mặc định của chart đã tắt (platform/spire/values.yaml).
+#
+# TTL lấy mặc định của server: X.509-SVID 1h, JWT-SVID 5m.
+apiVersion: spire.spiffe.io/v1alpha1
+kind: ClusterSPIFFEID
+metadata:
+  name: order-svc
+  labels: {nt2205.lab/registry: v1}
+spec:
+  className: nt2205
+  hint: order-svc
+  spiffeIDTemplate: "spiffe://{{ .TrustDomain }}/ns/shop/sa/order-svc"
+  namespaceSelector:
+    matchLabels: {kubernetes.io/metadata.name: shop}
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: order-svc}
+  workloadSelectorTemplates:
+    - "k8s:ns:shop"
+    - "k8s:sa:order-svc"
+---
+# payment-svc chạy trên Knative. Thêm selector image: SVID chỉ cấp cho container chạy đúng image (digest).
+# GĐ2: image ID của identity probe (services/svid-probe), nạp thẳng vào containerd của worker.
+# GĐ3: digest manifest của image payment-svc (`<repo>@sha256:<digest>` = containerStatuses.imageID), cùng
+# digest với `image:` trong services/k8s/gd3.yaml; scripts/gd3.sh images cập nhật cả hai từ services/images.lock.
+apiVersion: spire.spiffe.io/v1alpha1
+kind: ClusterSPIFFEID
+metadata:
+  name: payment-svc
+  labels: {nt2205.lab/registry: v1}
+spec:
+  className: nt2205
+  hint: payment-svc
+  spiffeIDTemplate: "spiffe://{{ .TrustDomain }}/ns/shop/sa/payment-svc"
+  namespaceSelector:
+    matchLabels: {kubernetes.io/metadata.name: shop}
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: payment-svc}
+  workloadSelectorTemplates:
+    - "k8s:ns:shop"
+    - "k8s:sa:payment-svc"
+    - "k8s:container-image:ghcr.io/just-vile/nt2205-payment-svc@sha256:760015e201acc8f9b002bcaebe819520728fd8d1563364fc1be2504cff6b6ed3"   # = containerStatuses.imageID
+---
+apiVersion: spire.spiffe.io/v1alpha1
+kind: ClusterSPIFFEID
+metadata:
+  name: report-svc
+  labels: {nt2205.lab/registry: v1}
+spec:
+  className: nt2205
+  hint: report-svc
+  spiffeIDTemplate: "spiffe://{{ .TrustDomain }}/ns/shop/sa/report-svc"
+  namespaceSelector:
+    matchLabels: {kubernetes.io/metadata.name: shop}
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: report-svc}
+  workloadSelectorTemplates:
+    - "k8s:ns:shop"
+    - "k8s:sa:report-svc"
+---
+apiVersion: spire.spiffe.io/v1alpha1
+kind: ClusterSPIFFEID
+metadata:
+  name: sts
+  labels: {nt2205.lab/registry: v1}
+spec:
+  className: nt2205
+  hint: sts
+  spiffeIDTemplate: "spiffe://{{ .TrustDomain }}/ns/security/sa/sts"
+  namespaceSelector:
+    matchLabels: {kubernetes.io/metadata.name: security}
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: sts}
+  workloadSelectorTemplates:
+    - "k8s:ns:security"
+    - "k8s:sa:sts"
+---
+apiVersion: spire.spiffe.io/v1alpha1
+kind: ClusterSPIFFEID
+metadata:
+  name: gateway
+  labels: {nt2205.lab/registry: v1}
+spec:
+  className: nt2205
+  hint: gateway
+  spiffeIDTemplate: "spiffe://{{ .TrustDomain }}/ns/edge/sa/gateway"
+  namespaceSelector:
+    matchLabels: {kubernetes.io/metadata.name: edge}
+  podSelector:
+    matchLabels: {app.kubernetes.io/name: gateway}
+  workloadSelectorTemplates:
+    - "k8s:ns:edge"
+    - "k8s:sa:gateway"

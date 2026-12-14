@@ -1,0 +1,145 @@
+# spiffe/spire (helm-charts-hardened) — identity plane GĐ2. Tham số mật mã theo docs/GD0/07-crypto-design.md
+# (M3 CA SPIRE, M4 X.509-SVID, M6 JWT-SVID) và 05-architecture.md §9 bước 4.
+#
+# Chuỗi tin cậy: Root CA offline (P-384, laptop) → Vault pki_int (P-256) → CA của SPIRE (P-256, 24h, chỉ trong RAM)
+# → X.509-SVID (P-256, 1h, Agent xoay ở 1/2 TTL) / JWT-SVID (ES256, 5 phút).
+#
+# Release cài vào ns spire-server; recommendations.namespaceLayout tách Agent + CSI sang spire-system.
+# Namespace và nhãn PSA khai báo ở platform/namespaces.yaml (không để chart tự tạo).
+global:
+  spire:
+    trustDomain: nt2205.lab
+    clusterName: nt2205            # agent ID: spiffe://nt2205.lab/spire/agent/k8s_psat/nt2205/<node-uid>
+    jwtIssuer: https://oidc-discovery.nt2205.lab
+    caSubject:
+      country: VN
+      organization: NT2205 Topic 26
+      commonName: SPIRE Server CA nt2205.lab
+    recommendations:
+      enabled: true
+      namespaceLayout: true        # server/OIDC → spire-server, agent/CSI → spire-system
+      namespacePSS: false          # nhãn PSA do platform/namespaces.yaml quản lý
+      priorityClassName: true
+      strictMode: true
+      securityContexts: true
+      prometheus: false            # Prometheus của lab không scrape spire-*; bật lại khi làm dashboard GĐ5
+    namespaces:
+      create: false
+
+spire-server:
+  nodeSelector:
+    kubernetes.io/hostname: cp-01
+  tolerations:
+    - {key: CriticalAddonsOnly, operator: Exists}
+  resources:
+    requests: {cpu: 50m, memory: 128Mi}
+    limits: {memory: 512Mi}
+  persistence:
+    type: pvc
+    size: 1Gi
+    storageClass: spire-local     # PV local tĩnh trên cp-01 (platform/spire/datastore-pv.yaml). Không chứa khóa CA.
+  logLevel: info
+  auditLogEnabled: true            # mỗi lệnh API (cấp SVID, sửa entry) có một dòng audit — đầu vào D2/D4
+
+  caKeyType: ec-p256
+  jwtKeyType: ec-p256
+  caTTL: 24h
+  defaultX509SvidTTL: 1h
+  defaultJwtSvidTTL: 5m
+  agentTTL: 1h
+
+  # Khóa CA và khóa ký JWT chỉ nằm trong RAM của SPIRE Server (không xuống EBS, không vào snapshot).
+  # Restart → xin Vault ký CA mới; CA cũ vẫn trong bundle tới khi hết hạn.
+  keyManager:
+    disk: {enabled: false}
+    memory: {enabled: true}
+
+  upstreamAuthority:
+    vault:
+      enabled: true
+      vaultAddr: https://vault.security.svc:8200
+      pkiMountPoint: pki_int
+      insecureSkipVerify: false
+      caCert:
+        type: Secret
+        name: vault-ca             # Root CA offline; tạo trong deploy.sh từ pki/certs/root-ca.crt
+      k8sAuth:
+        enabled: true
+        k8sAuthMountPoint: kubernetes
+        k8sAuthRoleName: spire-server
+        token:
+          audience: vault          # projected SA token chỉ dùng được với Vault (role kiểm audience)
+          expiry: 3600
+
+  nodeAttestor:
+    k8sPSAT:
+      enabled: true
+      audience: ["spire-server"]
+  # Chỉ cụm này; không attestor cho cụm ngoài.
+  externalControllerManagers:
+    enabled: false
+
+  # Bundle (trust anchor) phát cho Agent qua ConfigMap spire-bundle: chart mặc định dùng
+  # BundlePublisher k8s_configmap (notifier k8sbundle cũ phải để tắt).
+
+  controllerManager:
+    enabled: true
+    className: nt2205              # ClusterSPIFFEID phải có spec.className: nt2205
+    watchClassless: false
+    ignoreNamespaces:
+      - kube-system
+      - kube-public
+      - kube-node-lease
+      - local-path-storage
+    identities:
+      clusterSPIFFEIDs:
+        # Tắt ID mặc định (mọi pod ở mọi namespace đều có ns/<ns>/sa/<sa>): pod trong `rogue` không được
+        # nhận SVID. Danh tính ứng dụng khai báo tường minh ở platform/identities/cluster-spiffe-ids.yaml.
+        default:
+          enabled: false
+        test-keys:
+          enabled: false
+        oidc-discovery-provider:
+          enabled: true
+          autoPopulateDNSNames: true
+          dnsNameTemplates:
+            - oidc-discovery.{{ .TrustDomain }}
+      clusterStaticEntries: {}
+      clusterFederatedTrustDomains: {}
+
+spire-agent:
+  # Agent chạy trên cả 3 node (cp-01 cần cho OIDC Discovery Provider lấy bundle qua Workload API).
+  tolerations:
+    - operator: Exists
+  resources:
+    requests: {cpu: 20m, memory: 64Mi}
+    limits: {memory: 256Mi}
+  keyManager:
+    memory: {enabled: true}       # khóa SVID của Agent chỉ trong RAM
+  workloadAttestors:
+    k8s:
+      enabled: true
+      # Xác minh chứng chỉ kubelet (cổng 10250) bằng CA của API server thay vì bỏ qua (mặc định chart là skip).
+      verification:
+        type: apiServerCA
+
+spiffe-csi-driver:
+  tolerations:
+    - operator: Exists
+
+spiffe-oidc-discovery-provider:
+  enabled: true
+  nodeSelector:
+    kubernetes.io/hostname: cp-01
+  tolerations:
+    - {key: CriticalAddonsOnly, operator: Exists}
+  tls:
+    spire:
+      enabled: true                # HTTPS bằng X.509-SVID của chính provider (DNS SAN oidc-discovery.nt2205.lab + tên Service)
+  config:
+    additionalDomains:
+      - spire-spiffe-oidc-discovery-provider.spire-server.svc
+      - spire-spiffe-oidc-discovery-provider.spire-server.svc.cluster.local
+
+tornjak-frontend:
+  enabled: false

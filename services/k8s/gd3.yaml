@@ -1,0 +1,231 @@
+# GĐ3 — service thật thay identity probe (cùng tên, cùng service account, cùng volume CSI).
+# Image GHIM THEO DIGEST (dòng `image:` do scripts/gd3.sh images cập nhật, nguồn: services/images.lock).
+# Selector k8s:container-image của ClusterSPIFFEID payment-svc dùng đúng digest này (AT-02).
+#
+#   order-svc   Deployment  :8443 mTLS                              :8080 health/svid
+#   report-svc  Deployment  :8443 mTLS                              :8080 health/svid   (đối chứng)
+#   gateway     Deployment  :8443 mTLS → Kourier  :9443 TLS client ngoài (GĐ4)  :8080 health/svid
+#   payment-svc Knative     :8080 cổng Knative (business chỉ nhận request đã ký RFC 9421)
+#                           :8443 mTLS trực tiếp qua Service payment-svc-mtls
+# GĐ4: listener xác thực mọi workload đã đăng ký (registry v3); ai được gọi gì do OPA quyết định (PEP).
+# sts (ns security): services/k8s/gd4.yaml.
+#
+# Registry (platform/identities/registry.yaml) mount từ ConfigMap nt2205-registry (platform/deploy.sh services).
+# Không automount token Kubernetes; root FS chỉ đọc (khóa SVID nạp qua memfd, không ghi file).
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: order-svc, namespace: shop}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: payment-svc, namespace: shop}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: report-svc, namespace: shop}
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: gateway, namespace: edge}
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-svc
+  namespace: shop
+  labels: {app.kubernetes.io/name: order-svc, app.kubernetes.io/part-of: nt2205, app.kubernetes.io/version: gd3}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app.kubernetes.io/name: order-svc}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: order-svc, app.kubernetes.io/part-of: nt2205, app.kubernetes.io/version: gd3}
+    spec:
+      serviceAccountName: order-svc
+      nodeSelector: {nt2205.lab/role: app}
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: app
+          image: ghcr.io/just-vile/nt2205-order-svc@sha256:2ac0a68fed9acb0a8678b0e8571279abbdbe060219a3c3182a2093e2b4d443a0
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: SPIFFE_ENDPOINT_SOCKET, value: "unix:///spiffe-workload-api/spire-agent.sock"}
+            - {name: NT2205_REGISTRY, value: /etc/nt2205/registry.yaml}
+            - {name: PAYMENT_ROUTE, value: direct}
+            - {name: POD_NAME, valueFrom: {fieldRef: {fieldPath: metadata.name}}}
+            - {name: POD_NAMESPACE, valueFrom: {fieldRef: {fieldPath: metadata.namespace}}}
+            - {name: NODE_NAME, valueFrom: {fieldRef: {fieldPath: spec.nodeName}}}
+            - {name: POD_IP, valueFrom: {fieldRef: {fieldPath: status.podIP}}}
+          ports: [{name: mtls, containerPort: 8443}, {name: http, containerPort: 8080}]
+          readinessProbe: {httpGet: {path: /healthz, port: 8080}, periodSeconds: 2}
+          resources: {requests: {cpu: 20m, memory: 64Mi}, limits: {memory: 256Mi}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: spiffe-workload-api, mountPath: /spiffe-workload-api, readOnly: true}
+            - {name: registry, mountPath: /etc/nt2205, readOnly: true}
+      volumes:
+        - {name: spiffe-workload-api, csi: {driver: csi.spiffe.io, readOnly: true}}
+        - {name: registry, configMap: {name: nt2205-registry}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: report-svc
+  namespace: shop
+  labels: {app.kubernetes.io/name: report-svc, app.kubernetes.io/part-of: nt2205, app.kubernetes.io/version: gd3}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app.kubernetes.io/name: report-svc}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: report-svc, app.kubernetes.io/part-of: nt2205, app.kubernetes.io/version: gd3}
+    spec:
+      serviceAccountName: report-svc
+      nodeSelector: {nt2205.lab/role: app}
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: app
+          image: ghcr.io/just-vile/nt2205-report-svc@sha256:1100776f0e187e43c0fd4fc8aafa51ec2a8826c92b5ac539e387fdf4af31d453
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: SPIFFE_ENDPOINT_SOCKET, value: "unix:///spiffe-workload-api/spire-agent.sock"}
+            - {name: NT2205_REGISTRY, value: /etc/nt2205/registry.yaml}
+            - {name: POD_NAME, valueFrom: {fieldRef: {fieldPath: metadata.name}}}
+            - {name: POD_NAMESPACE, valueFrom: {fieldRef: {fieldPath: metadata.namespace}}}
+            - {name: NODE_NAME, valueFrom: {fieldRef: {fieldPath: spec.nodeName}}}
+            - {name: POD_IP, valueFrom: {fieldRef: {fieldPath: status.podIP}}}
+          ports: [{name: mtls, containerPort: 8443}, {name: http, containerPort: 8080}]
+          readinessProbe: {httpGet: {path: /healthz, port: 8080}, periodSeconds: 2}
+          resources: {requests: {cpu: 20m, memory: 64Mi}, limits: {memory: 256Mi}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: spiffe-workload-api, mountPath: /spiffe-workload-api, readOnly: true}
+            - {name: registry, mountPath: /etc/nt2205, readOnly: true}
+      volumes:
+        - {name: spiffe-workload-api, csi: {driver: csi.spiffe.io, readOnly: true}}
+        - {name: registry, configMap: {name: nt2205-registry}}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: edge
+  labels: {app.kubernetes.io/name: gateway, app.kubernetes.io/part-of: nt2205, app.kubernetes.io/version: gd3}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app.kubernetes.io/name: gateway}}
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: gateway, app.kubernetes.io/part-of: nt2205, app.kubernetes.io/version: gd3}
+    spec:
+      serviceAccountName: gateway
+      nodeSelector: {nt2205.lab/role: app}
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, fsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: app
+          image: ghcr.io/just-vile/nt2205-gateway@sha256:092891d1f7ea1dfcbb000003b2dde6f82a133b756b4770c0ea40058875e9e4ee
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: SPIFFE_ENDPOINT_SOCKET, value: "unix:///spiffe-workload-api/spire-agent.sock"}
+            - {name: NT2205_REGISTRY, value: /etc/nt2205/registry.yaml}
+            - {name: POD_NAME, valueFrom: {fieldRef: {fieldPath: metadata.name}}}
+            - {name: POD_NAMESPACE, valueFrom: {fieldRef: {fieldPath: metadata.namespace}}}
+            - {name: NODE_NAME, valueFrom: {fieldRef: {fieldPath: spec.nodeName}}}
+            - {name: POD_IP, valueFrom: {fieldRef: {fieldPath: status.podIP}}}
+          ports: [{name: mtls, containerPort: 8443}, {name: edge, containerPort: 9443}, {name: http, containerPort: 8080}]
+          readinessProbe: {httpGet: {path: /healthz, port: 8080}, periodSeconds: 2}
+          resources: {requests: {cpu: 20m, memory: 64Mi}, limits: {memory: 256Mi}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: spiffe-workload-api, mountPath: /spiffe-workload-api, readOnly: true}
+            - {name: registry, mountPath: /etc/nt2205, readOnly: true}
+            - {name: edge-tls, mountPath: /etc/nt2205/edge-tls, readOnly: true}
+      volumes:
+        - {name: spiffe-workload-api, csi: {driver: csi.spiffe.io, readOnly: true}}
+        - {name: registry, configMap: {name: nt2205-registry}}
+        # GĐ4: chứng chỉ server cho client bên ngoài, cấp bởi pki_int (vault.sh tls-svc gateway). optional: chưa
+        # có Secret thì gateway chỉ chạy listener :8443/:8080 như GĐ3.
+        - {name: edge-tls, secret: {secretName: gateway-edge-tls, optional: true, defaultMode: 0440,
+                                    items: [{key: tls.crt, path: tls.crt}, {key: tls.key, path: tls.key}]}}
+---
+# payment-svc trên Knative. Cổng Knative 8080 (queue-proxy → app). Cổng 8443 (mTLS) không khai báo trong ksvc
+# (Knative chỉ cho một cổng) nhưng pod vẫn nghe; Service payment-svc-mtls trỏ thẳng vào đó.
+# scale-to-zero-pod-retention-period: đường mTLS trực tiếp không đi qua activator nên Knative không đếm được
+# lưu lượng đó; giữ pod cuối thêm 5 phút sau request cuối qua Kourier (order-svc wake lại nếu pod đã mất).
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: payment-svc
+  namespace: shop
+  labels: {app.kubernetes.io/name: payment-svc, app.kubernetes.io/part-of: nt2205, app.kubernetes.io/version: gd3}
+spec:
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: payment-svc, app.kubernetes.io/part-of: nt2205, app.kubernetes.io/version: gd3}
+      annotations:
+        autoscaling.knative.dev/min-scale: "0"
+        autoscaling.knative.dev/max-scale: "3"
+        autoscaling.knative.dev/scale-to-zero-pod-retention-period: "5m"
+    spec:
+      serviceAccountName: payment-svc
+      securityContext: {runAsNonRoot: true, runAsUser: 10001, runAsGroup: 10001, seccompProfile: {type: RuntimeDefault}}
+      containers:
+        - name: app
+          image: ghcr.io/just-vile/nt2205-payment-svc@sha256:760015e201acc8f9b002bcaebe819520728fd8d1563364fc1be2504cff6b6ed3
+          imagePullPolicy: IfNotPresent
+          env:
+            - {name: SPIFFE_ENDPOINT_SOCKET, value: "unix:///spiffe-workload-api/spire-agent.sock"}
+            - {name: NT2205_REGISTRY, value: /etc/nt2205/registry.yaml}
+            - {name: POD_NAME, valueFrom: {fieldRef: {fieldPath: metadata.name}}}
+            - {name: POD_NAMESPACE, valueFrom: {fieldRef: {fieldPath: metadata.namespace}}}
+            - {name: NODE_NAME, valueFrom: {fieldRef: {fieldPath: spec.nodeName}}}
+            - {name: POD_IP, valueFrom: {fieldRef: {fieldPath: status.podIP}}}
+          ports: [{containerPort: 8080}]
+          readinessProbe: {httpGet: {path: /healthz}, periodSeconds: 1}
+          resources: {requests: {cpu: 20m, memory: 64Mi}, limits: {memory: 256Mi}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts:
+            - {name: spiffe-workload-api, mountPath: /spiffe-workload-api, readOnly: true}
+            - {name: registry, mountPath: /etc/nt2205, readOnly: true}
+      volumes:
+        - {name: spiffe-workload-api, csi: {driver: csi.spiffe.io, readOnly: true}}
+        - {name: registry, configMap: {name: nt2205-registry}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: order-svc, namespace: shop, labels: {app.kubernetes.io/part-of: nt2205}}
+spec:
+  selector: {app.kubernetes.io/name: order-svc}
+  ports: [{name: mtls, port: 8443, targetPort: 8443, appProtocol: tls}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: report-svc, namespace: shop, labels: {app.kubernetes.io/part-of: nt2205}}
+spec:
+  selector: {app.kubernetes.io/name: report-svc}
+  ports: [{name: mtls, port: 8443, targetPort: 8443, appProtocol: tls}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: gateway, namespace: edge, labels: {app.kubernetes.io/part-of: nt2205}}
+spec:
+  selector: {app.kubernetes.io/name: gateway}
+  ports:
+    - {name: mtls, port: 8443, targetPort: 8443, appProtocol: tls}
+    - {name: edge, port: 9443, targetPort: 9443, appProtocol: https}
+---
+# Đường mTLS trực tiếp tới pod Knative. Selector theo nhãn: pod giả nhãn payment-svc cũng có thể lọt vào
+# endpoint — không sao, vì order-svc chỉ chấp nhận server có đúng SPIFFE ID của payment-svc.
+# GĐ5: chọn theo nhãn Knative (serving.knative.dev/service) để Job xoay KEK (cùng image/SA/nhãn
+# app.kubernetes.io/name=payment-svc → cùng SVID, nhưng không nghe :8443) không lọt vào endpoint.
+apiVersion: v1
+kind: Service
+metadata: {name: payment-svc-mtls, namespace: shop, labels: {app.kubernetes.io/part-of: nt2205}}
+spec:
+  selector: {serving.knative.dev/service: payment-svc}
+  ports: [{name: mtls, port: 8443, targetPort: 8443, appProtocol: tls}]

@@ -1,0 +1,28 @@
+# GĐ2 — pod không được cấp SVID (Track A: pod lạ; tiền đề AT-01/AT-02) — 2026-12-10T04:25:23Z
+Mỗi pod mount đúng socket Workload API (SPIFFE CSI) và gọi FetchX509SVID trong 25 s.
+POD               NS     SA           LABEL        IMAGE            KẾT_QUẢ LỖI / SPIFFE ID
+rogue-csi         rogue  default      order-svc    svid-probe:gd2     no_svid  FetchX509SvidError: Error fetching X.509 SVID: Could not pro
+                  image_id sha256:fc457ee346ed03c4842150331f8a49b31aad139a83f84c919b879d1cacb25b08
+                  entry (none - no entry for this pod)
+                  ↳ pod lạ trong ns rogue (cùng subnet/node), giả nhãn order-svc
+shop-default-sa   shop   default      order-svc    svid-probe:gd2     no_svid  FetchX509SvidError: Error fetching X.509 SVID: Could not pro
+                  image_id sha256:fc457ee346ed03c4842150331f8a49b31aad139a83f84c919b879d1cacb25b08
+                  entry spiffe://nt2205.lab/ns/shop/sa/order-svc  selectors k8s:ns:shop, k8s:sa:order-svc
+                  ↳ ns shop, nhãn order-svc nhưng SA default
+shop-fake-label   shop   report-svc   order-svc    svid-probe:gd2     no_svid  FetchX509SvidError: Error fetching X.509 SVID: Could not pro
+                  image_id sha256:fc457ee346ed03c4842150331f8a49b31aad139a83f84c919b879d1cacb25b08
+                  entry spiffe://nt2205.lab/ns/shop/sa/order-svc  selectors k8s:ns:shop, k8s:sa:order-svc
+                  ↳ SA report-svc giả nhãn order-svc (đòi ID order-svc)
+pay-wrong-image   shop   payment-svc  payment-svc  svid-probe:gd2-alt no_svid  FetchX509SvidError: Error fetching X.509 SVID: Could not pro
+                  image_id sha256:534effcfee8aed204e567b137ecb5855687f41495d98892adf3eb0bb852a7f19
+                  entry spiffe://nt2205.lab/ns/shop/sa/payment-svc  selectors k8s:container-image:sha256:fc457ee346ed03c4842150331f8a49b31aad139a83f84c919b879d1cacb25b08, k8s:ns:shop, k8s:sa:payment-svc
+                  ↳ đúng ns+SA+nhãn payment-svc nhưng image khác digest (AT-02)
+pay-right-image   shop   payment-svc  payment-svc  svid-probe:gd2     svid     spiffe://nt2205.lab/ns/shop/sa/payment-svc
+                  image_id sha256:fc457ee346ed03c4842150331f8a49b31aad139a83f84c919b879d1cacb25b08
+                  entry spiffe://nt2205.lab/ns/shop/sa/payment-svc  selectors k8s:container-image:sha256:fc457ee346ed03c4842150331f8a49b31aad139a83f84c919b879d1cacb25b08, k8s:ns:shop, k8s:sa:payment-svc
+                  ↳ đối chứng dương: đúng ns+SA+nhãn+image → phải có SVID
+
+## Log SPIRE Agent (wk-01) trong thời gian test: số lần 'No identity issued' theo tiến trình gọi (pid)
+tổng: 418 lần, 10 tiến trình
+time="2026-12-10T04:20:32.422300061Z" level=error msg="No identity issued" method=FetchX509SVID pid=15265 registered=false service=WorkloadAPI subsystem_name=endpoints
+time="2026-12-10T04:29:45.946402675Z" level=error msg="No identity issued" method=FetchX509SVID pid=20360 registered=false service=WorkloadAPI subsystem_name=endpoints

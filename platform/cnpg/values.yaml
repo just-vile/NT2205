@@ -1,0 +1,10 @@
+# cnpg/cloudnative-pg — operator quản lý PostgreSQL (Cluster CR trong platform/postgres/).
+# Chọn CloudNativePG thay chart Bitnami: dùng image PostgreSQL chính thức của dự án,
+# TLS bật sẵn cho mọi kết nối (CA và chứng chỉ server do operator sinh).
+nodeSelector:
+  nt2205.lab/role: security
+tolerations:
+  - {key: nt2205.lab/role, operator: Equal, value: security, effect: NoSchedule}
+resources:
+  requests: {cpu: 50m, memory: 64Mi}
+  limits: {memory: 256Mi}

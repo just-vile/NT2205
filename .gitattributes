@@ -6,6 +6,14 @@
 *.yaml text eol=lf
 *.yml  text eol=lf
 Makefile text eol=lf
+*.env  text eol=lf
+*.cnf  text eol=lf
+*.py   text eol=lf
+*.crt  text eol=lf
+*.md   text eol=lf
+*.txt  text eol=lf
+*.log  text eol=lf
+Dockerfile text eol=lf
 *.ps1  text eol=crlf
 *.docx binary
 *.pdf  binary

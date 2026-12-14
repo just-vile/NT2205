@@ -1,0 +1,63 @@
+# GĐ3 — test âm Track C (mTLS) + Track D (RFC 9421 qua proxy) — 2026-12-10T09:10:43Z
+# Bảng đầy đủ: evidence/D3_authentication.csv; thô: docs/GD3/evidence/raw/negative-20261210T090713Z.jsonl, log server: negative-logs-20261210T090713Z.jsonl
+
+ID    AT               EXPECTED                         ACTUAL                           HTTP SERVER LOG                 KQ
+C-01                   allow ok                         allow ok                         201  payment-svc:ok             PASS
+C-02  AT-04            deny spiffe_id_not_allowed       deny spiffe_id_not_allowed            payment-svc:spiffe_id_not_allowed PASS
+C-03                   deny spiffe_id_not_allowed       deny spiffe_id_not_allowed                                       PASS
+C-04  AT-01            deny no_client_certificate       deny no_client_certificate            payment-svc:no_client_certificate PASS
+C-05  AT-03            deny chain_untrusted             deny chain_untrusted                  payment-svc:chain_untrusted PASS
+C-06  sai trust domain deny chain_untrusted             deny chain_untrusted                  payment-svc:chain_untrusted PASS
+C-07  đối chứng AT-05  allow ok                         allow ok                         201  payment-svc:ok             PASS
+C-08  AT-05            deny cert_expired                deny cert_expired                     payment-svc:cert_expired   PASS
+C-09                   deny tls_version_rejected        deny tls_version_rejected             payment-svc:tls_version_rejected PASS
+C-10                   deny not_tls                     deny not_tls                          payment-svc:not_tls        PASS
+C-11  AT-04            deny spiffe_id_not_allowed       deny spiffe_id_not_allowed            order-svc:spiffe_id_not_allowed PASS
+C-12  AT-02            deny no_identity_issued          deny no_identity_issued                                          PASS
+C-13  đối chứng AT-02  allow ok                         allow ok                                                         PASS
+D-01                   allow ok                         allow ok                         201  payment-svc:ok             PASS
+D-02  đối chứng        allow ok                         allow ok                         201  payment-svc:ok             PASS
+D-03  AT-06            deny nonce_replay                deny nonce_replay                401  payment-svc:nonce_replay   PASS
+D-04  AT-07            deny content_digest_mismatch     deny content_digest_mismatch     401  payment-svc:content_digest_mismatch PASS
+D-05  AT-07            deny signature_invalid           deny signature_invalid           401  payment-svc:signature_invalid PASS
+D-06  AT-07            deny signature_invalid           deny signature_invalid           401  payment-svc:signature_invalid PASS
+D-07  AT-07            deny signature_incomplete        deny signature_incomplete        401  payment-svc:signature_incomplete PASS
+D-08  AT-06            deny signature_missing           deny signature_missing           401  payment-svc:signature_missing PASS
+D-09  AT-06            deny signature_missing           deny signature_missing           401  payment-svc:signature_missing PASS
+D-10  AT-06            deny signature_invalid           deny signature_invalid           401  payment-svc:signature_invalid PASS
+D-11  AT-06            deny spiffe_id_not_allowed       deny spiffe_id_not_allowed       401  payment-svc:spiffe_id_not_allowed PASS
+D-12                   deny jwt_audience_mismatch       deny jwt_audience_mismatch       401  payment-svc:jwt_audience_mismatch PASS
+D-13  AT-05            deny cert_expired                deny cert_expired                401  payment-svc:cert_expired   PASS
+D-14  AT-03            deny chain_untrusted             deny chain_untrusted             401  payment-svc:chain_untrusted PASS
+D-15  sai trust domain deny chain_untrusted             deny chain_untrusted             401  payment-svc:chain_untrusted PASS
+D-16  AT-01            deny signature_missing           deny signature_missing           401  payment-svc:signature_missing PASS
+D-17  AT-06            deny nonce_replay                deny nonce_replay                401  payment-svc:nonce_replay   PASS
+D-18  AT-06            deny signature_expired           deny signature_expired           401  payment-svc:signature_expired PASS
+
+31/31 ca đạt (quyết định và mã lý do khớp mong đợi).
+
+## Lý do từ chối trong log server (sự kiện authn decision=deny), theo thời gian
+  2026-12-10T09:07:28.636Z order-svc   tls      spiffe_id_not_allowed      spiffe://nt2205.lab/ns/shop/sa/report-svc not in ['spiffe://nt2205.lab/ns/edge/sa/gateway'  peer=spiffe://nt2205.lab/ns/shop/sa/report-svc
+  2026-12-10T09:07:26.974Z payment-svc tls      spiffe_id_not_allowed      spiffe://nt2205.lab/ns/shop/sa/report-svc not in ['spiffe://nt2205.lab/ns/shop/sa/order-sv  peer=spiffe://nt2205.lab/ns/shop/sa/report-svc
+  2026-12-10T09:07:29.277Z payment-svc tls      no_client_certificate      PEER_DID_NOT_RETURN_A_CERTIFICATE
+  2026-12-10T09:07:29.921Z payment-svc tls      chain_untrusted            self-signed certificate in certificate chain
+  2026-12-10T09:07:30.539Z payment-svc tls      chain_untrusted            self-signed certificate in certificate chain
+  2026-12-10T09:07:31.130Z payment-svc tls      tls_version_rejected       UNSUPPORTED_PROTOCOL
+  2026-12-10T09:07:31.722Z payment-svc tls      not_tls                    HTTP_REQUEST
+  2026-12-10T09:07:35.271Z payment-svc httpsig  nonce_replay               nonce=psZVPuV5… keyid=EpY4qJd8…
+  2026-12-10T09:07:35.924Z payment-svc httpsig  content_digest_mismatch    body 56 byte
+  2026-12-10T09:07:36.568Z payment-svc httpsig  signature_invalid          ECDSA P-256 verify failed: signature base changed after signing or signature not made with
+  2026-12-10T09:07:37.203Z payment-svc httpsig  signature_invalid          ECDSA P-256 verify failed: signature base changed after signing or signature not made with
+  2026-12-10T09:07:37.833Z payment-svc httpsig  signature_incomplete       Required component "x-user" was not covered by the signature
+  2026-12-10T09:07:38.505Z payment-svc httpsig  signature_missing          no Signature / Signature-Input
+  2026-12-10T09:07:39.143Z payment-svc httpsig  signature_missing          no Signature / Signature-Input
+  2026-12-10T09:07:39.783Z payment-svc httpsig  jwt_audience_mismatch      aud=spiffe://nt2205.lab/ns/shop/sa/report-svc expected=spiffe://nt2205.lab/ns/shop/sa/paym
+  2026-12-10T09:07:40.617Z payment-svc httpsig  spiffe_id_not_allowed      spiffe://nt2205.lab/ns/shop/sa/report-svc not in ['spiffe://nt2205.lab/ns/shop/sa/order-sv
+  2026-12-10T09:07:41.346Z payment-svc httpsig  nonce_replay               nonce=psZVPuV5… keyid=EpY4qJd8…
+  2026-12-10T09:07:42.002Z payment-svc httpsig  signature_invalid          ECDSA P-256 verify failed: signature base changed after signing or signature not made with
+  2026-12-10T09:07:42.650Z payment-svc httpsig  chain_untrusted            self-signed certificate in certificate chain
+  2026-12-10T09:07:43.303Z payment-svc httpsig  chain_untrusted            self-signed certificate in certificate chain
+  2026-12-10T09:07:43.948Z payment-svc httpsig  signature_missing          no Signature / Signature-Input
+  2026-12-10T09:07:58.620Z payment-svc tls      cert_expired               certificate has expired
+  2026-12-10T09:07:59.254Z payment-svc httpsig  cert_expired               certificate has expired
+  2026-12-10T09:09:34.055Z payment-svc httpsig  signature_expired          Signature "expires" parameter is set to a time in the past

@@ -7,13 +7,13 @@
 | Thư mục | Nội dung | Giai đoạn |
 |---|---|---|
 | [infra/](infra/) | Terraform (state local): VPC, security group, 3 EC2 với IMDSv2 bắt buộc; `cloud-init/` | GĐ0, GĐ1 |
-| [scripts/](scripts/) | `lab.sh` (bash) / `lab.ps1` (Windows): bật/tắt, ssh_config, cập nhật IP, kiểm tra GĐ0 | GĐ0 |
-| [platform/](platform/) | Helm values; `identities/registry.yaml` (SPIFFE ID đã chốt), `ClusterSPIFFEID` | GĐ0–GĐ2 |
+| [scripts/](scripts/) | `lab.sh` (bash) / `lab.ps1` (Windows): bật/tắt, ssh_config, cập nhật IP, kiểm tra GĐ0; `cluster.sh` (GĐ1); `gd2.sh` + `gd2/` (kiểm tra và đo GĐ2); `gd3.sh` + `gd3/` (image, test dương/âm GĐ3); `gd4.sh` + `gd4/` (test phân quyền/ủy quyền, D4/D5); `gd5.sh` + `gd5/` (test khóa/secret/audit, D6, dashboard) | GĐ0–GĐ5 |
+| [platform/](platform/) | Helm values (gồm `spire/`); `identities/registry.yaml` (SPIFFE ID đã chốt), `cluster-spiffe-ids.yaml`; `postgres/shop.sql` (CSDL shop, nhóm quyền); `observability/dashboards/` (Grafana) | GĐ0–GĐ5 |
 | [pki/](pki/) | Root CA offline (SoftHSM2) và ký Intermediate | GĐ1 |
-| [vault/](vault/) | `setup.sh`, policy HCL | GĐ1, GĐ5 |
-| [keycloak/](keycloak/) | Realm export | GĐ4 |
-| [services/](services/) | `trustkit`, order/payment/report-svc, sts, gateway, baseline P0 | GĐ1–GĐ5 |
-| [policies/](policies/) | Rego + `opa test` | GĐ4 |
+| [vault/](vault/) | `vault.sh`, `setup.sh` (JWT auth bằng JWT-SVID, Transit `sts-signing`/`payments-kek`/`audit-anchor-*`, Database engine), policy HCL | GĐ1, GĐ4, GĐ5 |
+| [keycloak/](keycloak/) | Realm nt2205 (JSON nạp + JSON export đã làm sạch) | GĐ4 |
+| [services/](services/) | baseline P0, `svid-probe` (GĐ2), `trustkit` + order/payment/report-svc + gateway (GĐ3), PEP + sts RFC 8693 (GĐ4), envelope AES-256-GCM, credential DB động, audit có chuỗi băm (GĐ5) | GĐ1–GĐ5 |
+| [policies/](policies/) | Rego có version + `opa test` + manifest | GĐ4 |
 | [tests/](tests/) | pytest AT-01 … AT-15 | GĐ2–GĐ6 |
 | [bench/](bench/) | k6 | GĐ6 |
 | [evidence/](evidence/) | CSV D1–D9 | GĐ2–GĐ7 |
@@ -33,6 +33,95 @@ bash scripts/lab.sh ssh-config    # sinh infra/ssh_config (cp-01 là jump host)
 bash scripts/lab.sh check         # kiểm tra điều kiện hoàn thành GĐ0, ghi docs/GD0/evidence/
 ```
 
+## Dựng cụm và PKI (GĐ1)
+
+Thêm yêu cầu trên laptop: Docker (build image baseline), WSL Ubuntu với `softhsm2 opensc libengine-pkcs11-openssl` (Root CA), GNU make (`winget install ezwinports.make`, chạy từ Git Bash).
+
+```bash
+make pki-root           # Root CA offline: token SoftHSM2 + khóa P-384 + chứng chỉ Root (một lần)
+make k3s                # k3s server trên cp-01, 2 agent join bằng token lấy qua SSH
+make p0-image           # build image baseline P0, nạp vào containerd của wk-01
+make deploy             # helm install toàn bộ thành phần (platform/)
+make vault-init         # Shamir 5/3, mảnh mã hóa trên laptop, thu hồi root token
+make pki-intermediate   # CSR trong Vault → Root ký → chain → openssl verify
+make p0-smoke           # luồng đặt hàng baseline P0
+make verify             # kiểm tra cụm, ghi docs/GD1/evidence/
+make rebuild            # xóa cụm và dựng lại toàn bộ các bước trên (trừ pki-root)
+```
+
+Báo cáo GĐ1: [docs/GD1/README.md](docs/GD1/README.md).
+
+## Identity plane (GĐ2)
+
+Cần Vault đã unseal và `pki_int` đã có Intermediate (GĐ1).
+
+```bash
+make vault-tls      # chứng chỉ server Vault từ pki_int → listener TLS 1.3 (khởi động lại + unseal)
+make vault-spire    # Vault Kubernetes auth + policy spire-upstream (chỉ ký CA của SPIRE)
+make probe-image    # build identity probe, nạp vào containerd wk-01/wk-02
+make spire          # helm install SPIRE Server/Agent/CSI/OIDC + ClusterSPIFFEID + probe 5 service
+make gd2-verify     # SPIFFE ID từng service, chain Root→Vault→SPIRE→SVID, OIDC/JWT, Vault scope
+make gd2-tests      # Track A (5 replica/2 node) + pod lạ/sai SA/sai image không nhận SVID
+make gd2-measure    # Track B: thời gian cấp SVID (pod start, cold start Knative)
+make gd2-rotation   # sau ≥ 1 giờ: sự kiện xoay vòng → evidence/D2_credential_lifecycle.csv
+```
+
+Báo cáo GĐ2: [docs/GD2/README.md](docs/GD2/README.md).
+
+## Xác thực service-to-service (GĐ3)
+
+Cần identity plane GĐ2. Image service build trên laptop (Docker); push GHCR cần `docker login ghcr.io` bằng PAT có
+`write:packages`, nếu không `make images` nạp thẳng vào containerd của worker (manifest vẫn ghim theo digest).
+
+```bash
+make test           # pytest trustkit (78 test) trong image Linux python:3.12-slim / OpenSSL 3.5
+make images         # build order/payment/report-svc + gateway → GHCR hoặc containerd → ghim digest (services/images.lock)
+make gd3-deploy     # ClusterSPIFFEID theo digest + registry ConfigMap + services/k8s/gd3.yaml
+make gd3-verify     # order→payment mTLS (Track C); order→gateway→Kourier→payment RFC 9421 (Track D)
+make gd3-tests      # test âm C + D → evidence/D3_authentication.csv
+make gd3-rotation   # pod sống ≥ 30 phút: SVID xoay, SSLContext nạp lại, không restart
+```
+
+Báo cáo GĐ3: [docs/GD3/README.md](docs/GD3/README.md).
+
+## Phân quyền và ủy quyền (GĐ4)
+
+Cần GĐ3. OPA (Rego có version) quyết định ai gọi được gì; PEP trong trustkit fail-closed; sts đổi token Keycloak lấy
+token ủy quyền RFC 8693 (ES256 ký bằng Vault Transit, TTL 2 phút, gắn chứng chỉ bên gọi).
+
+```bash
+make test             # opa test + opa check --strict + manifest policy + pytest trustkit (225 sau GĐ5)
+make gd4-platform     # Vault Transit/JWT auth, chứng chỉ pki_int OPA/Keycloak/gateway, OPA + policy, Keycloak realm
+make images && make gd4-deploy   # 5 service (thêm sts), image ghim digest
+make gd4-verify       # user → gateway(:9443) → order-svc → sts → payment-svc, 2 đường
+make gd4-tests        # AT-08 authenticated-but-unauthorized, AT-10, AT-11 → evidence/D4_authz.csv, D5_delegation.csv
+make gd4-failclosed   # AT-09: OPA 0 pod / bị chặn mạng → mọi request bị từ chối
+make realm-export     # realm đang chạy → keycloak/realm-nt2205.export.json (đã làm sạch)
+```
+
+Báo cáo GĐ4: [docs/GD4/README.md](docs/GD4/README.md).
+
+## Khóa, secret và audit (GĐ5)
+
+Cần GĐ4. Service đăng nhập Vault bằng JWT-SVID; payment-svc mã hóa envelope AES-256-GCM (DEK theo bản ghi, KEK
+`payments-kek` trong Transit, không rời Vault); mỗi service dùng user PostgreSQL động 15 phút; log JSON có chuỗi băm
+SHA-256 + điểm neo Ed25519 (Transit) đẩy về Loki; dashboard Grafana `nt2205-gd5`.
+
+```bash
+make gd5-platform     # cert PostgreSQL, CSDL shop + vault_admin, vault/setup.sh, Loki/Alloy/Grafana + dashboard
+make images && make gd5-deploy
+make gd5-verify       # luồng dương: wrap/unwrap, DB chỉ có ciphertext
+make gd5-tests        # AT-12: report-svc (và mọi service khác) không dùng được payments-kek
+make gd5-tamper       # AT-12b: sửa/hoán đổi ciphertext, wDEK, tenant trong DB
+make gd5-dbcreds      # thu hồi lease DB → user bị DROP, service tự xin credential mới
+make rotate-kek       # xoay KEK → Job rewrap → retire phiên bản cũ
+make gd5-audit        # kiểm chuỗi băm + điểm neo từ Loki, đối chiếu Vault audit, thử sửa log
+make gd5-secrets      # AT-14: gitleaks repo/lịch sử/image + kiểm kê Secret trong cụm
+make gd5-disk gd5-dashboard gd5-report   # CHK-EBS, 19 panel qua Grafana API, evidence/D6_key_use.csv
+```
+
+Báo cáo GĐ5: [docs/GD5/README.md](docs/GD5/README.md).
+
 ## Lệnh hằng ngày
 
 | Việc | Có make | Không có make (Windows) |
@@ -42,9 +131,12 @@ bash scripts/lab.sh check         # kiểm tra điều kiện hoàn thành GĐ0,
 | Trạng thái | `make lab-status` | `bash scripts/lab.sh status` |
 | IP nhà/VPN đổi, mất SSH | `make lab-ip` | `bash scripts/lab.sh ip` |
 | SSH | `ssh -F infra/ssh_config cp-01` (hoặc `wk-01`, `wk-02`) | như bên trái |
+| Unseal Vault sau khi bật | `make unseal` | `bash vault/vault.sh unseal` |
+| kubectl | — | `bash scripts/cluster.sh kubectl get pods -A` |
+| Grafana / Keycloak / Vault UI | — | `bash scripts/cluster.sh forward grafana` (hoặc `keycloak` → https://localhost:8443, `vault`, `prometheus`) |
 
 Tắt lab khi không làm việc: 3 máy chạy liên tục tốn khoảng 0,37 USD/giờ (xem kế hoạch, mục chi phí).
 
 ## Bí mật
 
-Không có bí mật nào trong repo. `.gitignore` chặn `access-key`, `*.key`, `*.pem`, `*.tfstate`, `*.tfvars`, `unseal*`, `infra/ssh_config`. Khóa Root CA và mảnh unseal Vault chỉ nằm trên laptop, không bao giờ lên AWS.
+Không có bí mật nào trong repo (realm Keycloak chỉ có placeholder `${NT2205_PW_*}`; mật khẩu user demo nằm ở Secret `security/keycloak-users`). `.gitignore` chặn `access-key`, `*.key`, `*.pem`, `*.tfstate`, `*.tfvars`, `unseal*`, `infra/ssh_config`. Khóa Root CA và mảnh unseal Vault chỉ nằm trên laptop, không bao giờ lên AWS.

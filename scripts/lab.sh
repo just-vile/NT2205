@@ -58,6 +58,24 @@ admin_ips() {
 # Terraform là binary Windows: đổi /c/... sang C:/... nếu có cygpath.
 native_path() { command -v cygpath >/dev/null && cygpath -m "$1" || echo "$1"; }
 
+# WSL có HOME riêng (/home/<user>) nên không thấy khóa tạo bên Windows. Nếu thiếu, chép khóa từ
+# /mnt/c/Users/*/.ssh/ sang ~/.ssh và đặt quyền 600 (ssh từ chối khóa 0777 trên /mnt/c).
+ensure_key() {
+  [[ -f "$SSH_KEY" ]] && return 0
+  if grep -qi microsoft /proc/version 2>/dev/null; then
+    local src; src="$(ls /mnt/c/Users/*/.ssh/"$(basename "$SSH_KEY")" 2>/dev/null | head -1)"
+    if [[ -n "$src" ]]; then
+      mkdir -p "$(dirname "$SSH_KEY")" && chmod 700 "$(dirname "$SSH_KEY")"
+      cp "$src" "$SSH_KEY" && chmod 600 "$SSH_KEY"
+      [[ -f "$src.pub" ]] && cp "$src.pub" "$SSH_KEY.pub" && chmod 644 "$SSH_KEY.pub"
+      echo "Đã chép khóa SSH từ $src sang $SSH_KEY (WSL)"
+      return 0
+    fi
+  fi
+  echo "Không thấy khóa $SSH_KEY. Tạo bằng: ssh-keygen -t ed25519 -f $SSH_KEY (rồi terraform apply để cập nhật key pair)" >&2
+  return 1
+}
+
 public_ip_of() {
   awsq ec2 describe-instances \
     --filters "Name=tag:project,Values=$PROJECT" "Name=tag:Name,Values=$1" "Name=instance-state-name,Values=running" \
@@ -71,13 +89,19 @@ ssh_config() {
   local cp_ip; cp_ip="$(public_ip_of cp-01)"
   [[ "$cp_ip" == "None" || -z "$cp_ip" ]] && { echo "cp-01 chưa running"; return 1; }
   mkdir -p "$ROOT/.lab"
+  # Đường dẫn dạng C:/... để cả ssh của Git Bash lẫn ssh.exe của Windows (PowerShell) đọc được.
+  # Dùng "~" khi khóa ở vị trí mặc định: ssh của Git Bash, WSL và ssh.exe của Windows (PowerShell)
+  # đều tự mở rộng "~" thành thư mục home của chính nó, nên một file ssh_config dùng được ở cả ba nơi.
+  ensure_key || return 1
+  local key kh="~/.ssh/nt2205-lab_known_hosts"
+  if [[ "$SSH_KEY" == "$HOME/.ssh/nt2205-lab" ]]; then key="~/.ssh/nt2205-lab"; else key="$(native_path "$SSH_KEY")"; fi
   cat > "$SSH_CFG" <<EOF
 Host cp-01 wk-01 wk-02
   User ubuntu
-  IdentityFile $SSH_KEY
+  IdentityFile "$key"
   IdentitiesOnly yes
   StrictHostKeyChecking accept-new
-  UserKnownHostsFile $ROOT/.lab/known_hosts
+  UserKnownHostsFile "$kh"
   ServerAliveInterval 30
 
 Host cp-01

@@ -1,7 +1,29 @@
-# Service registry — nguồn duy nhất cho danh tính mong đợi (chốt GĐ0).
-# Dùng bởi: ClusterSPIFFEID (GĐ2), trustkit kiểm tra exact peer ID (GĐ3), policy OPA (GĐ4), Vault JWT roles (GĐ5).
-version: 1
+# Service registry — nguồn duy nhất cho danh tính mong đợi (chốt GĐ0, route ở GĐ3, PDP/IdP/STS ở GĐ4).
+# Dùng bởi: ClusterSPIFFEID (GĐ2, platform/identities/cluster-spiffe-ids.yaml), trustkit kiểm tra exact peer ID (GĐ3),
+# policy OPA (GĐ4), Vault JWT roles (GĐ5). Mount vào pod dạng ConfigMap `nt2205-registry` (/etc/nt2205/registry.yaml).
+#
+# GĐ3 — trường trustkit đọc:
+#   endpoint        host:port listener mTLS (Track C)
+#   proxy_endpoint  URL HTTP sau proxy kết thúc TLS (Track D: Kourier → activator → queue-proxy)
+#   logical_uri     gốc @target-uri trong chữ ký RFC 9421 (không phụ thuộc Host mà proxy viết lại)
+#   wake_url        URL Knative để bật pod khi đường mTLS trực tiếp không có endpoint (scale-to-zero)
+#
+# GĐ4 (version 3) — xác thực tách khỏi phân quyền (I5, SR-07):
+#   * bỏ `allowed_callers`: listener mTLS và bước kiểm chữ ký RFC 9421 XÁC THỰC mọi workload đã đăng ký dưới
+#     `services` (so khớp chính xác từng SPIFFE ID; pod không SVID, CA lạ, trust domain khác, ID chưa đăng ký
+#     vẫn bị cắt ở handshake). Ai được làm gì với tài nguyên nào do OPA quyết định
+#     (policies/nt2205/authz.rego, có policy_version) — report-svc được xác thực rồi bị Deny có lý do (AT-08).
+#   * client vẫn đòi đúng MỘT ID của bên bị gọi.
+#   pdp / keycloak / vault / sts: endpoint các thành phần không có SVID (chứng chỉ pki_int, kiểm bằng bundle).
+#
+# GĐ5 (version 4) — khóa, secret, audit (Track H):
+#   vault.roles     role JWT của Vault theo service (bound_subject = spiffe_id; policy cùng tên, vault/policies/)
+#   database        PostgreSQL shop (TLS verify-full bằng bundle) + role Vault DB theo service (credential động)
+#   keys            khóa Transit theo mục đích (payments-kek: chỉ payment-svc)
+#   audit           chuỗi băm SHA-256 trên mọi sự kiện + điểm neo Ed25519 (Transit audit-anchor-<service>)
+version: 4
 trust_domain: nt2205.lab
+jwt_issuer: https://oidc-discovery.nt2205.lab   # `iss` của JWT-SVID (SPIRE jwt_issuer)
 
 services:
   order-svc:
@@ -10,15 +32,18 @@ services:
     service_account: order-svc
     selectors: ["k8s:ns:shop", "k8s:sa:order-svc"]
     endpoint: order-svc.shop.svc:8443
-    allowed_callers: [gateway]
+    logical_uri: https://order-svc.shop.svc
   payment-svc:
     spiffe_id: spiffe://nt2205.lab/ns/shop/sa/payment-svc
     namespace: shop
     service_account: payment-svc
     runtime: knative
-    selectors: ["k8s:ns:shop", "k8s:sa:payment-svc", "k8s:container-image:IMAGE@sha256:DIGEST_GD3"]
-    endpoint: payment-svc.shop.svc:8443
-    allowed_callers: [order-svc]
+    # GĐ3: digest manifest image payment-svc (= containerStatuses.imageID). Cập nhật bởi scripts/gd3.sh images.
+    selectors: ["k8s:ns:shop", "k8s:sa:payment-svc", "k8s:container-image:ghcr.io/just-vile/nt2205-payment-svc@sha256:760015e201acc8f9b002bcaebe819520728fd8d1563364fc1be2504cff6b6ed3"]
+    endpoint: payment-svc-mtls.shop.svc:8443                       # Service thường chọn pod Knative, cổng 8443
+    proxy_endpoint: http://payment-svc.shop.svc.cluster.local       # route cluster-local của Knative (Kourier)
+    logical_uri: https://payment-svc.shop.svc
+    wake_url: http://payment-svc.shop.svc.cluster.local/healthz
     keys: [payments-kek]
   report-svc:
     spiffe_id: spiffe://nt2205.lab/ns/shop/sa/report-svc
@@ -26,7 +51,7 @@ services:
     service_account: report-svc
     selectors: ["k8s:ns:shop", "k8s:sa:report-svc"]
     endpoint: report-svc.shop.svc:8443
-    allowed_callers: [gateway]
+    logical_uri: https://report-svc.shop.svc
     role: negative-control
   sts:
     spiffe_id: spiffe://nt2205.lab/ns/security/sa/sts
@@ -34,14 +59,61 @@ services:
     service_account: sts
     selectors: ["k8s:ns:security", "k8s:sa:sts"]
     endpoint: sts.security.svc:8443
-    allowed_callers: [order-svc]
+    logical_uri: https://sts.security.svc
     keys: [sts-signing]
   gateway:
     spiffe_id: spiffe://nt2205.lab/ns/edge/sa/gateway
     namespace: edge
     service_account: gateway
     selectors: ["k8s:ns:edge", "k8s:sa:gateway"]
-    allowed_callers: []   # nhận lưu lượng từ client bên ngoài (TLS server cert + token Keycloak)
+    endpoint: gateway.edge.svc:8443
+    logical_uri: https://gateway.edge.svc
+    # GĐ3: proxy kết thúc TLS cho đường Track D (order-svc → gateway → Kourier → payment-svc), quyền
+    # chuyển tiếp do OPA quyết định (rule P6). GĐ4: listener :9443 cho client bên ngoài (chứng chỉ pki_int
+    # gateway-edge-tls + token Keycloak) → order-svc / report-svc qua mTLS.
+    routes:
+      - {prefix: /payments, upstream: payment-svc, listener: mtls}
+      - {prefix: /orders, upstream: order-svc, listener: edge}
+      - {prefix: /reports, upstream: report-svc, listener: edge}
+
+# ---- GĐ4: thành phần không có SVID (chứng chỉ server từ pki_int → kiểm bằng trust bundle + tên DNS)
+pdp:                                   # OPA, quyết định mặc định POST / = data.nt2205.authz.decision
+  url: https://opa-opa-kube-mgmt.security.svc:8181/
+  timeout_s: 1.0                       # quá hạn → từ chối (fail-closed)
+keycloak:                              # IdP người dùng, realm nt2205 (keycloak/realm-nt2205.json)
+  issuer: https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205
+  jwks_uri: https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205/protocol/openid-connect/certs
+  clients: [shop-web, shop-cli]        # azp được chấp nhận
+vault:
+  addr: https://vault.security.svc:8200
+  jwt_auth_path: jwt                   # JWT-SVID, aud = "vault"
+  audience: vault
+  roles:                               # GĐ5: mỗi service một role (vault/setup.sh), token 10 phút
+    order-svc: order-svc
+    payment-svc: payment-svc
+    report-svc: report-svc
+    sts: sts
+    gateway: gateway
+database:                              # GĐ5: credential động (Vault database/creds/<role>), lease 15 phút
+  host: pg-rw.data.svc
+  port: 5432
+  dbname: shop
+  sslmode: verify-full                 # chứng chỉ server pki_int (vault.sh tls-svc postgres)
+  roles:
+    order-svc: order-svc               # nhóm order_rw: SELECT/INSERT shop.orders
+    payment-svc: payment-svc           # nhóm payment_rw: SELECT/INSERT shop.payments + UPDATE cột bọc khóa
+    report-svc: report-svc             # nhóm report_ro: chỉ SELECT view tổng hợp
+keys:
+  payments_kek: payments-kek           # Transit aes256-gcm96 derived, chỉ payment-svc (AT-12)
+audit:
+  enabled: true
+  anchor: true
+  anchor_key_prefix: audit-anchor-     # + tên service, Ed25519, không export
+  anchor_every: 100                    # bản ghi
+  anchor_interval_s: 60
+sts:
+  signing_key: sts-signing             # Vault Transit, ECDSA P-256, không export
+  token_ttl_s: 120
 
 # Namespace không được cấp danh tính (kẻ tấn công trong cụm).
 unregistered_namespaces: [rogue]

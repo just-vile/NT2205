@@ -1,0 +1,47 @@
+# hashicorp/vault — standalone, storage file trên PV local-path của wk-02.
+# Unseal thủ công Shamir 3/5 (không auto-unseal KMS): vault/vault.sh init | unseal.
+# GĐ1: listener HTTP trong cụm (chỉ tới được qua Service nội bộ / port-forward qua SSH).
+# GĐ5: bật TLS listener bằng chứng chỉ server do chính Vault PKI Intermediate cấp.
+global:
+  enabled: true
+injector:
+  enabled: false
+ui:
+  enabled: true
+server:
+  image:
+    tag: "2.2.2"
+  nodeSelector:
+    nt2205.lab/role: security
+  tolerations:
+    - {key: nt2205.lab/role, operator: Equal, value: security, effect: NoSchedule}
+  resources:
+    requests: {cpu: 100m, memory: 128Mi}
+    limits: {memory: 512Mi}
+  dataStorage:
+    enabled: true
+    size: 2Gi
+    storageClass: local-path
+  auditStorage:
+    enabled: true
+    size: 1Gi
+    storageClass: local-path
+  standalone:
+    enabled: true
+    config: |-
+      ui = true
+      # PSA baseline không cho capability IPC_LOCK; máy không có swap nên mlock không cần thiết.
+      disable_mlock = true
+      # Vault 2.0 bắt xác thực cho sys/generate-root (HCSEC-2026-08 / CVE-2026-5807). Thiết kế của lab
+      # KHÔNG giữ root token thường trực: root token tạm được tạo bằng 3/5 mảnh Shamir rồi thu hồi ngay,
+      # nên phải mở lại họ endpoint này. Đánh đổi: ai tới được cổng 8200 có thể hủy một lần generate-root
+      # đang dở (chỉ ảnh hưởng tính sẵn sàng; không lấy được token nếu không có 3 mảnh).
+      enable_unauthenticated_access = ["generate-root"]
+      listener "tcp" {
+        address         = "[::]:8200"
+        cluster_address = "[::]:8201"
+        tls_disable     = 1
+      }
+      storage "file" {
+        path = "/vault/data"
+      }

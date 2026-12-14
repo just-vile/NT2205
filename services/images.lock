@@ -1,0 +1,6 @@
+# GĐ3 — image service ghim theo digest (scripts/gd3.sh images, 2026-12-14T07:26:42Z). Không sửa tay.
+gateway ghcr.io/just-vile/nt2205-gateway@sha256:092891d1f7ea1dfcbb000003b2dde6f82a133b756b4770c0ea40058875e9e4ee   # GHCR
+order-svc ghcr.io/just-vile/nt2205-order-svc@sha256:2ac0a68fed9acb0a8678b0e8571279abbdbe060219a3c3182a2093e2b4d443a0   # GHCR
+payment-svc ghcr.io/just-vile/nt2205-payment-svc@sha256:760015e201acc8f9b002bcaebe819520728fd8d1563364fc1be2504cff6b6ed3   # GHCR
+report-svc ghcr.io/just-vile/nt2205-report-svc@sha256:1100776f0e187e43c0fd4fc8aafa51ec2a8826c92b5ac539e387fdf4af31d453   # GHCR
+sts ghcr.io/just-vile/nt2205-sts@sha256:3e480bc783a2fa05989b37d294061c010133dce6f4f0d6a23c25be6a220f662e   # GHCR

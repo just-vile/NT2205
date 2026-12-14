@@ -1,0 +1,30 @@
+# Datastore SQLite của SPIRE Server: PV `local` tĩnh trên cp-01 (/var/lib/nt2205/spire-server, 0700, uid 1000).
+# Không dùng local-path provisioner vì helper pod của k3s không chịu được taint CriticalAddonsOnly của cp-01.
+# Datastore chỉ chứa entry, node đã attest và bundle công khai; khóa CA/JWT nằm trong RAM (KeyManager memory),
+# nên snapshot EBS của cp-01 không lộ khóa ký SVID.
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: spire-local
+provisioner: kubernetes.io/no-provisioner
+volumeBindingMode: WaitForFirstConsumer
+reclaimPolicy: Retain
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: spire-server-data-cp-01
+  labels: {nt2205.lab/component: spire-server}
+spec:
+  capacity: {storage: 1Gi}
+  accessModes: [ReadWriteOnce]
+  persistentVolumeReclaimPolicy: Retain
+  storageClassName: spire-local
+  claimRef: {namespace: spire-server, name: spire-data-spire-server-0}
+  local:
+    path: /var/lib/nt2205/spire-server
+  nodeAffinity:
+    required:
+      nodeSelectorTerms:
+        - matchExpressions:
+            - {key: kubernetes.io/hostname, operator: In, values: [cp-01]}

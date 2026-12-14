@@ -1,0 +1,468 @@
+# GĐ2 — identity probe chạy dưới đúng namespace + service account của 5 service trong registry.
+# GĐ3–GĐ5 thay bằng service thật (cùng tên, cùng service account, cùng volume CSI).
+# Từ GĐ3, platform/deploy.sh (probes) chỉ áp dụng phần của sts; 4 service còn lại ở services/k8s/gd3.yaml.
+#
+# - Mỗi service một ServiceAccount riêng (I6), không automount token Kubernetes (service không cần API server).
+# - Socket Workload API đến từ SPIFFE CSI driver (csi.spiffe.io, readOnly): không hostPath, chạy được dưới
+#   PSA baseline/restricted. Pod không có volume này thì không nói chuyện được với SPIRE Agent.
+# - Nhãn app.kubernetes.io/name chỉ để ClusterSPIFFEID chọn pod; danh tính do selector ns/sa(/image) quyết định.
+# - Image nạp thẳng vào containerd (scripts/gd2.sh image); tên miền dev.local để Knative không phân giải tag.
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: order-svc
+  namespace: shop
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: payment-svc
+  namespace: shop
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: report-svc
+  namespace: shop
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: sts
+  namespace: security
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: gateway
+  namespace: edge
+automountServiceAccountToken: false
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: order-svc
+  namespace: shop
+  labels: &id001
+    app.kubernetes.io/name: order-svc
+    app.kubernetes.io/component: svid-probe
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: order-svc
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      serviceAccountName: order-svc
+      nodeSelector:
+        nt2205.lab/role: app
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: app
+        image: dev.local/nt2205/svid-probe:gd2
+        imagePullPolicy: Never
+        env:
+        - name: SERVICE
+          value: order-svc
+        - name: EXPECTED_SPIFFE_ID
+          value: spiffe://nt2205.lab/ns/shop/sa/order-svc
+        - name: SPIFFE_ENDPOINT_SOCKET
+          value: unix:///spiffe-workload-api/spire-agent.sock
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+        - name: POD_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.podIP
+        - name: SERVICE_ACCOUNT
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.serviceAccountName
+        ports:
+        - name: http
+          containerPort: 8080
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+          periodSeconds: 2
+        resources:
+          requests:
+            cpu: 10m
+            memory: 48Mi
+          limits:
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: spiffe-workload-api
+          mountPath: /spiffe-workload-api
+          readOnly: true
+      volumes:
+      - name: spiffe-workload-api
+        csi:
+          driver: csi.spiffe.io
+          readOnly: true
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: report-svc
+  namespace: shop
+  labels: &id001
+    app.kubernetes.io/name: report-svc
+    app.kubernetes.io/component: svid-probe
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: report-svc
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      serviceAccountName: report-svc
+      nodeSelector:
+        nt2205.lab/role: app
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: app
+        image: dev.local/nt2205/svid-probe:gd2
+        imagePullPolicy: Never
+        env:
+        - name: SERVICE
+          value: report-svc
+        - name: EXPECTED_SPIFFE_ID
+          value: spiffe://nt2205.lab/ns/shop/sa/report-svc
+        - name: SPIFFE_ENDPOINT_SOCKET
+          value: unix:///spiffe-workload-api/spire-agent.sock
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+        - name: POD_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.podIP
+        - name: SERVICE_ACCOUNT
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.serviceAccountName
+        ports:
+        - name: http
+          containerPort: 8080
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+          periodSeconds: 2
+        resources:
+          requests:
+            cpu: 10m
+            memory: 48Mi
+          limits:
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: spiffe-workload-api
+          mountPath: /spiffe-workload-api
+          readOnly: true
+      volumes:
+      - name: spiffe-workload-api
+        csi:
+          driver: csi.spiffe.io
+          readOnly: true
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: edge
+  labels: &id001
+    app.kubernetes.io/name: gateway
+    app.kubernetes.io/component: svid-probe
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gateway
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      serviceAccountName: gateway
+      nodeSelector:
+        nt2205.lab/role: app
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: app
+        image: dev.local/nt2205/svid-probe:gd2
+        imagePullPolicy: Never
+        env:
+        - name: SERVICE
+          value: gateway
+        - name: EXPECTED_SPIFFE_ID
+          value: spiffe://nt2205.lab/ns/edge/sa/gateway
+        - name: SPIFFE_ENDPOINT_SOCKET
+          value: unix:///spiffe-workload-api/spire-agent.sock
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+        - name: POD_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.podIP
+        - name: SERVICE_ACCOUNT
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.serviceAccountName
+        ports:
+        - name: http
+          containerPort: 8080
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+          periodSeconds: 2
+        resources:
+          requests:
+            cpu: 10m
+            memory: 48Mi
+          limits:
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: spiffe-workload-api
+          mountPath: /spiffe-workload-api
+          readOnly: true
+      volumes:
+      - name: spiffe-workload-api
+        csi:
+          driver: csi.spiffe.io
+          readOnly: true
+---
+# sts nằm trên wk-02 (node bảo mật) cùng Vault/Keycloak — 05-architecture.md §3.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: sts
+  namespace: security
+  labels: &id001
+    app.kubernetes.io/name: sts
+    app.kubernetes.io/component: svid-probe
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: sts
+  template:
+    metadata:
+      labels: *id001
+    spec:
+      serviceAccountName: sts
+      nodeSelector:
+        nt2205.lab/role: security
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: app
+        image: dev.local/nt2205/svid-probe:gd2
+        imagePullPolicy: Never
+        env:
+        - name: SERVICE
+          value: sts
+        - name: EXPECTED_SPIFFE_ID
+          value: spiffe://nt2205.lab/ns/security/sa/sts
+        - name: SPIFFE_ENDPOINT_SOCKET
+          value: unix:///spiffe-workload-api/spire-agent.sock
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+        - name: POD_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.podIP
+        - name: SERVICE_ACCOUNT
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.serviceAccountName
+        ports:
+        - name: http
+          containerPort: 8080
+        readinessProbe:
+          httpGet:
+            path: /healthz
+            port: 8080
+          periodSeconds: 2
+        resources:
+          requests:
+            cpu: 10m
+            memory: 48Mi
+          limits:
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: spiffe-workload-api
+          mountPath: /spiffe-workload-api
+          readOnly: true
+      volumes:
+      - name: spiffe-workload-api
+        csi:
+          driver: csi.spiffe.io
+          readOnly: true
+      tolerations:
+      - key: nt2205.lab/role
+        operator: Equal
+        value: security
+        effect: NoSchedule
+---
+# payment-svc trên Knative Serving: scale-to-zero (30 s không có request), mỗi instance mới phải lấy SVID trước
+# khi mở cổng → cold start gồm cả thời gian cấp SVID (Track B). Cần feature kubernetes.podspec-volumes-csi,
+# -fieldref, -securitycontext (platform/knative/serving.yaml). wk-02/cp-01 có taint nên pod chỉ rơi vào wk-01.
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: payment-svc
+  namespace: shop
+  labels: &id001
+    app.kubernetes.io/name: payment-svc
+    app.kubernetes.io/component: svid-probe
+spec:
+  template:
+    metadata:
+      labels: *id001
+      annotations:
+        autoscaling.knative.dev/min-scale: '0'
+        autoscaling.knative.dev/max-scale: '3'
+    spec:
+      serviceAccountName: payment-svc
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: app
+        image: dev.local/nt2205/svid-probe:gd2
+        imagePullPolicy: IfNotPresent
+        env:
+        - name: SERVICE
+          value: payment-svc
+        - name: EXPECTED_SPIFFE_ID
+          value: spiffe://nt2205.lab/ns/shop/sa/payment-svc
+        - name: SPIFFE_ENDPOINT_SOCKET
+          value: unix:///spiffe-workload-api/spire-agent.sock
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_NAMESPACE
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.namespace
+        - name: NODE_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.nodeName
+        - name: POD_IP
+          valueFrom:
+            fieldRef:
+              fieldPath: status.podIP
+        - name: SERVICE_ACCOUNT
+          valueFrom:
+            fieldRef:
+              fieldPath: spec.serviceAccountName
+        ports:
+        - containerPort: 8080
+        readinessProbe:
+          httpGet:
+            path: /healthz
+          periodSeconds: 1
+        resources:
+          requests:
+            cpu: 10m
+            memory: 48Mi
+          limits:
+            memory: 128Mi
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop:
+            - ALL
+        volumeMounts:
+        - name: spiffe-workload-api
+          mountPath: /spiffe-workload-api
+          readOnly: true
+      volumes:
+      - name: spiffe-workload-api
+        csi:
+          driver: csi.spiffe.io
+          readOnly: true
