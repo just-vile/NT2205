@@ -7,7 +7,7 @@
 | Thư mục | Nội dung | Giai đoạn |
 |---|---|---|
 | [infra/](infra/) | Terraform (state local): VPC, security group, 3 EC2 với IMDSv2 bắt buộc; `cloud-init/` | GĐ0, GĐ1 |
-| [scripts/](scripts/) | `lab.sh` (bash) / `lab.ps1` (Windows): bật/tắt, ssh_config, cập nhật IP, kiểm tra GĐ0; `cluster.sh` (GĐ1); `gd2.sh` + `gd2/` (kiểm tra và đo GĐ2); `gd3.sh` + `gd3/` (image, test dương/âm GĐ3); `gd4.sh` + `gd4/` (test phân quyền/ủy quyền, D4/D5); `gd5.sh` + `gd5/` (test khóa/secret/audit, D6, dashboard); `gd6.sh` + `gd6/` (bộ tấn công, diễn tập thu hồi, benchmark) | GĐ0–GĐ6 |
+| [scripts/](scripts/) | `lab.sh` (bash) / `lab.ps1` (Windows): bật/tắt, ssh_config, cập nhật IP, kiểm tra GĐ0; `cluster.sh` (GĐ1); `gd2.sh` + `gd2/` (kiểm tra và đo GĐ2); `gd3.sh` + `gd3/` (image, test dương/âm GĐ3); `gd4.sh` + `gd4/` (test phân quyền/ủy quyền, D4/D5); `gd5.sh` + `gd5/` (test khóa/secret/audit, D6, dashboard); `gd6.sh` + `gd6/` (bộ tấn công, diễn tập thu hồi, benchmark); `gd7.sh` + `gd7/` (kiểm ma trận truy vết, D1, Track J) | GĐ0–GĐ7 |
 | [platform/](platform/) | Helm values (gồm `spire/`); `identities/registry.yaml` (SPIFFE ID đã chốt), `cluster-spiffe-ids.yaml`; `postgres/shop.sql` (CSDL shop, nhóm quyền); `observability/dashboards/` (Grafana) | GĐ0–GĐ5 |
 | [pki/](pki/) | Root CA offline (SoftHSM2) và ký Intermediate | GĐ1 |
 | [vault/](vault/) | `vault.sh`, `setup.sh` (JWT auth bằng JWT-SVID, Transit `sts-signing`/`payments-kek`/`audit-anchor-*`, Database engine), policy HCL | GĐ1, GĐ4, GĐ5 |
@@ -17,7 +17,7 @@
 | [tests/](tests/) | pytest AT-01 … AT-15 trên cụm thật → `evidence/D7_attacks.csv` | GĐ6 |
 | [bench/](bench/) | k6: P0 / mTLS / mTLS+JWT+OPA / đầy đủ+ủy quyền, cold start Knative → `evidence/D8_perf.csv` + biểu đồ | GĐ6 |
 | [evidence/](evidence/) | CSV D1–D9 | GĐ2–GĐ7 |
-| [docs/](docs/) | Tài liệu theo giai đoạn; [docs/GD0/](docs/GD0/) là bản GĐ0 | Mọi GĐ |
+| [docs/](docs/) | Tài liệu theo giai đoạn; [docs/GD0/](docs/GD0/) là bản GĐ0; **báo cáo cuối** [docs/GD7/report.md](docs/GD7/report.md), đánh giá [docs/GD7/10-evaluation.md](docs/GD7/10-evaluation.md), ma trận truy vết [docs/GD7/traceability.csv](docs/GD7/traceability.csv) | Mọi GĐ |
 
 ## Dựng lại hạ tầng (GĐ0)
 
@@ -135,6 +135,19 @@ make gd6-down         # dọn pod/ksvc/namespace của benchmark
 ```
 
 Báo cáo GĐ6: [docs/GD6/README.md](docs/GD6/README.md).
+
+## Đánh giá (GĐ7)
+
+Không cần bật lab. Ma trận truy vết có checker tự động: checker đếm lại D7, kiểm mọi file bằng chứng, kiểm phủ T/SR/CR/M/I và suy trạng thái SR. Track J (rút gọn) cần Docker cục bộ.
+
+```bash
+make gd7-trace        # docs/GD7/traceability.csv + sr-status.csv ↔ evidence/ (+ CHK-NOIP) → docs/GD7/evidence/trace-check.txt
+make gd7-pqc gd7-d9   # bắt tay TLS 1.3 trustkit: X25519 / P-256 / X25519MLKEM768… → evidence/D9_pqc.csv
+make gd7-d1           # evidence/D1_service_ontology.csv
+make gd7              # tất cả
+```
+
+Báo cáo cuối (12 mục theo guideline): [docs/GD7/report.md](docs/GD7/report.md). Báo cáo GĐ7: [docs/GD7/README.md](docs/GD7/README.md).
 
 ## Lệnh hằng ngày
 

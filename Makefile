@@ -15,7 +15,8 @@ endif
         gd4-platform gd4-deploy gd4-verify gd4-tests gd4-failclosed gd4-report realm-export \
         gd5-platform gd5-deploy gd5-verify gd5-tests gd5-tamper gd5-dbcreds rotate-kek gd5-audit gd5-secrets \
         gd5-dashboard gd5-report gd5-disk \
-        gd6-attacks gd6-bench gd6-cold gd6-report gd6-down
+        gd6-attacks gd6-bench gd6-cold gd6-report gd6-down \
+        gd7 gd7-pqc gd7-d1 gd7-d9 gd7-trace
 
 help:
 	@grep -E '^[a-z0-9-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -154,6 +155,16 @@ gd6-report:    ## evidence/D8_perf.csv + biểu đồ p50/p95/p99, cold start, d
 	bash scripts/gd6.sh report
 gd6-down:      ## Dọn pod/ksvc/namespace benchmark và pod thử GĐ6
 	bash scripts/gd6.sh down
+gd7-pqc:       ## Track J (rút gọn): bắt tay TLS 1.3 trustkit theo nhóm (X25519 / P-256 / X25519MLKEM768…) trong image payment-svc, Docker cục bộ
+	bash scripts/gd7.sh pqc
+gd7-d1:        ## evidence/D1_service_ontology.csv (service ≠ instance ≠ host, suy từ D2)
+	bash scripts/gd7.sh d1
+gd7-d9:        ## evidence/D9_pqc.csv + docs/GD7/evidence/pqc-summary.txt
+	bash scripts/gd7.sh d9
+gd7-trace:     ## Kiểm ma trận truy vết docs/GD7/traceability.csv với evidence/ (+ CHK-NOIP) → docs/GD7/evidence/trace-check.txt
+	bash scripts/gd7.sh trace
+gd7:           ## Toàn bộ GĐ7: pqc + d1 + d9 + trace (không cần bật lab)
+	bash scripts/gd7.sh all
 realm-export:  ## Export realm nt2205 đang chạy → keycloak/realm-nt2205.export.json (đã xóa secret/credential/khóa)
 	bash keycloak/realm.sh export
 test:          ## opa test + opa check + manifest policy + pytest trustkit (image Linux)

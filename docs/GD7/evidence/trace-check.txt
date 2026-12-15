@@ -1,0 +1,83 @@
+GĐ7 — kiểm ma trận truy vết (2026-12-15T06:53:51Z)
+Nguồn: docs/GD7/traceability.csv (26 dòng), docs/GD7/sr-status.csv (17 SR), evidence/D7_attacks.csv (146 dòng)
+
+## 1. Dòng ma trận theo trạng thái
+  verified: 23, partial: 2, not_verified: 1
+
+## 2. D7 tổng hợp
+  Kiến trúc mới: 98/98 ca tấn công bị chặn; P0: 12/15 ca tấn công thành công; ca khớp mong đợi (PASS): 146/146
+
+## 3. Từng dòng: D7 (mới chặn/tổng | P0 thành công/tổng | đối chứng+diễn tập) và file bằng chứng
+  TR-01  verified     AT-01; CHK-NOIP        D7 4/4 | 2/3 | —            evidence ok
+  TR-02  verified     AT-02                  D7 3/3 | 0/0 | 1/1          evidence ok
+  TR-03  verified     AT-03                  D7 4/4 | 0/0 | —            evidence ok
+  TR-04  verified     AT-04                  D7 3/3 | 1/1 | —            evidence ok
+  TR-05  verified     AT-05                  D7 3/3 | 1/1 | 3/3          evidence ok
+  TR-06  verified     AT-06                  D7 8/8 | 1/1 | —            evidence ok
+  TR-07  verified     AT-07                  D7 4/4 | 1/1 | —            evidence ok
+  TR-08  verified     AT-08                  D7 9/9 | 1/1 | 1/1          evidence ok
+  TR-09  verified     AT-09                  D7 6/6 | 0/0 | 3/3          evidence ok
+  TR-10  verified     AT-10                  D7 3/3 | 0/0 | —            evidence ok
+  TR-11  verified     AT-11                  D7 17/17 | 0/0 | 8/8        evidence ok
+  TR-12  verified     AT-12                  D7 21/21 | 1/1 | 3/3        evidence ok
+  TR-13  verified     AT-12b                 D7 (ngoài D7)               evidence ok
+  TR-14  verified     AT-13                  D7 2/2 | 0/0 | 3/3          evidence ok
+  TR-15  partial      DRILL-ROT; AT13-02     D7 0/0 | 0/0 | 2/2          evidence ok
+  TR-16  verified     AT-14                  D7 9/9 | 4/4 | 1/1          evidence ok
+  TR-17  verified     AT-AUD                 D7 (ngoài D7)               evidence ok
+  TR-18  verified     D4/D5/D6               D7 (ngoài D7)               evidence ok
+  TR-19  verified     AT-15                  D7 2/2 | 0/2 | 1/1          evidence ok
+  TR-20  verified     CHK-EBS                D7 (ngoài D7)               evidence ok
+  TR-21  verified     CHK-PKI; AT-03         D7 (ngoài D7)               evidence ok
+  TR-22  verified     CHK-SG                 D7 (ngoài D7)               evidence ok
+  TR-23  verified     DB-CREDS               D7 (ngoài D7)               evidence ok
+  TR-24  verified     SD-01…06               D7 0/0 | 0/0 | 6/6          evidence ok
+  TR-25  not_verified AT-I1…I3               D7 (ngoài D7)               evidence none
+  TR-26  partial      PQ-01                  D7 (ngoài D7)               evidence ok
+
+## 4. SR (trạng thái = thấp nhất của các dòng trích SR)
+  M/partial: 1, M/verified: 14, O/not_verified: 1, O/partial: 1
+  SR-01  M verified     TR-01, TR-22                 AT-01; CHK-NOIP; CHK-SG
+  SR-02  M verified     TR-02                        AT-02
+  SR-03  M verified     TR-05, TR-16, TR-23          AT-05; AT-14; DB-CREDS
+  SR-04  M verified     TR-03, TR-04, TR-05          AT-03; AT-04; AT-05
+  SR-05  M verified     TR-06                        AT-06
+  SR-06  M verified     TR-07                        AT-07
+  SR-07  M verified     TR-08, TR-09                 AT-08; AT-09
+  SR-08  M verified     TR-04, TR-08, TR-12, TR-23   AT-04; AT-08; AT-12
+  SR-09  M verified     TR-10, TR-11                 AT-10; AT-11
+  SR-10  M verified     TR-12, TR-13, TR-20          AT-12; AT-12b; CHK-EBS
+  SR-11  M partial      TR-15, TR-24                 DRILL-ROT; AT13-02; SD-01…06
+  SR-12  M verified     TR-14                        AT-13
+  SR-13  M verified     TR-17, TR-18                 AT-AUD; D4/D5/D6
+  SR-14  M verified     TR-20, TR-21                 CHK-PKI; CHK-EBS; AT-03
+  SR-15  M verified     TR-19                        AT-15
+  SR-16  O not_verified TR-25                        AT-I1…I3
+  SR-17  O partial      TR-26                        PQ-01
+
+## 5. CR (suy ra từ dòng ma trận)
+  CR-01  verified     (1 dòng)
+  CR-02  verified     (2 dòng)
+  CR-03  verified     (2 dòng)
+  CR-04  verified     (4 dòng)
+  CR-05  verified     (3 dòng)
+  CR-06  verified     (2 dòng)
+  CR-07  verified     (1 dòng)
+  CR-08  verified     (1 dòng)
+  CR-09  verified     (3 dòng)
+  CR-10  verified     (1 dòng)
+  CR-11  partial      (2 dòng)
+  CR-12  verified     (2 dòng)
+  CR-13  verified     (1 dòng)
+  CR-14  verified     (2 dòng)
+  CR-15  verified     (2 dòng)
+  CR-16  not_verified (1 dòng)
+  CR-17  partial      (1 dòng)
+
+## 6. CHK-NOIP — không quyết định theo IP (services/ trừ P0, policies/)
+  0 dòng vi phạm, 2 dòng khớp mẫu nhưng chỉ ghi log / tài liệu:
+    services/gateway/app.py:104: client = request.client.host if request.client else None  → chỉ ghi vào sự kiện edge_request (log), không dùng trong quyết định
+    services/trustkit/trustkit/server.py:8: * Không tin X-Forwarded-For / proxy headers (proxy_headers=False); không header `server`.  → docstring: khẳng định KHÔNG tin header proxy
+
+## 7. Kết quả
+  ĐẠT — không vi phạm
