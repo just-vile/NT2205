@@ -19,7 +19,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SSH_CFG="$ROOT/infra/ssh_config"
-EVID="$ROOT/docs/GD5/evidence"; RAW="$EVID/raw"
+EVID="${GD5_EVID:-$ROOT/docs/GD5/evidence}"; RAW="$EVID/raw"   # GĐ6 (tests/) đặt GD5_EVID → bằng chứng AT-14 vào docs/GD6
 mkdir -p "$RAW"
 TS="$(date -u +%Y%m%dT%H%M%SZ)"
 GITLEAKS_IMAGE="zricethezav/gitleaks:v8.28.0"

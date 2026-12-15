@@ -456,7 +456,7 @@ cmd_secrets() {
   OR=$(svc_pod shop order-svc); wake_payment   # payment-svc (Knative) có thể đang 0 pod
   for ns in shop edge security data p0; do
     kubectl get ns "$ns" >/dev/null 2>&1 || continue
-    kubectl -n "$ns" get pods -o json > "$S/inv-pods.json"
+    kubectl -n "$ns" get pods -l '!nt2205.lab/test' -o json > "$S/inv-pods.json"   # bỏ pod thử/đo (GĐ6)
     # chỉ metadata Secret (tên, kiểu, tên khóa) — bỏ giá trị ngay trên cp-01
     kubectl -n "$ns" get secrets -o json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(json.dumps({"items":[{"metadata":{"name":x["metadata"]["name"]},"type":x["type"],"data":{k:"" for k in (x.get("data") or {})}} for x in d["items"]]}))' > "$S/inv-secrets.json"
     python3 - "$ns" "$S/inv-pods.json" "$S/inv-secrets.json" <<'PY'

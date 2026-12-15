@@ -1,0 +1,45 @@
+# GĐ6 — tổng hợp D7 (evidence/D7_attacks.csv) — lần chạy 20261215T030536Z
+
+AT      hệ   ca tấn công  bị chặn  đối chứng  diễn tập   ĐẠT  TRƯỢT
+AT-01   P0             3        1          0         0     3      0
+AT-01   new            4        4          0         0     1      3
+AT-02   new            3        3          2         0     5      0
+AT-03   new            4        4          0         0     2      2
+AT-04   P0             1        0          0         0     1      0
+AT-04   new            3        3          0         0     1      2
+AT-05   P0             1        0          0         0     1      0
+AT-05   new            3        3          4         0     6      1
+AT-06   P0             1        0          0         0     1      0
+AT-06   new            8        8          1         0     7      2
+AT-07   P0             1        0          0         0     1      0
+AT-07   new            4        4          0         0     4      0
+AT-08   P0             1        0          0         0     1      0
+AT-08   new            9        9          1         0    10      0
+AT-09   new            6        6          3         0     9      0
+AT-10   new            3        3          0         0     3      0
+AT-11   new           17       17          8         0    25      0
+AT-12   P0             1        0          0         0     1      0
+AT-12   new           21       21          3         0    24      0
+AT-13   new            2        2          1         0     3      0
+AT-14   P0             4        0          0         0     4      0
+AT-14   new            9        9          1         0    10      0
+AT-15   P0             2        2          0         0     2      0
+AT-15   new            2        2          1         0     3      0
+diễn tậ new            0        0          0         2     2      0
+SPIRE S new            0        0          0         6     6      0
+
+Kiến trúc mới: 98/98 ca tấn công bị chặn.
+Baseline P0: 12/15 ca tấn công thành công (đúng dự đoán).
+Tổng: 136/146 dòng D7 có kết quả khớp mong đợi (result=PASS).
+
+TRƯỢT:
+  C-04 (AT-01, new): mong đợi deny no_client_certificate — thực tế deny rejected
+  C-09 (AT-01, new): mong đợi deny tls_version_rejected — thực tế deny rejected
+  C-10 (AT-01, new): mong đợi deny not_tls — thực tế deny rejected
+  C-05 (AT-03, new): mong đợi deny chain_untrusted — thực tế deny rejected
+  C-06 (AT-03, new): mong đợi deny chain_untrusted — thực tế deny rejected
+  C-02 (AT-04, new): mong đợi deny spiffe_id_not_allowed — thực tế deny rejected
+  C-11 (AT-04, new): mong đợi deny spiffe_id_not_allowed — thực tế deny rejected
+  C-07 (đối chứng AT-05, new): mong đợi allow ok — thực tế deny rejected
+  D-11 (AT-06, new): mong đợi deny spiffe_id_not_allowed — thực tế deny jwt_sub_mismatch
+  D-02 (đối chứng AT-06, new): mong đợi allow ok — thực tế deny ok

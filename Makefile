@@ -14,7 +14,8 @@ endif
         images gd3-deploy gd3-verify gd3-tests gd3-rotation gd3-coldwake \
         gd4-platform gd4-deploy gd4-verify gd4-tests gd4-failclosed gd4-report realm-export \
         gd5-platform gd5-deploy gd5-verify gd5-tests gd5-tamper gd5-dbcreds rotate-kek gd5-audit gd5-secrets \
-        gd5-dashboard gd5-report gd5-disk
+        gd5-dashboard gd5-report gd5-disk \
+        gd6-attacks gd6-bench gd6-cold gd6-report gd6-down
 
 help:
 	@grep -E '^[a-z0-9-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -143,6 +144,16 @@ gd5-dashboard: ## Dashboard Grafana (JSON trong repo) → ConfigMap; kiểm mọ
 	bash scripts/gd5.sh dashboard
 gd5-report:    ## evidence/D6_key_use.csv + docs/GD5/evidence/summary-*.txt
 	bash scripts/gd5.sh report
+gd6-attacks:   ## AT-01…AT-15 + diễn tập thu hồi/xoay vòng/SPIRE ngừng (pytest tests/) → evidence/D7_attacks.csv
+	bash scripts/gd6.sh attacks
+gd6-bench:     ## k6: P0 / mTLS / mTLS+JWT+OPA / đầy đủ+ủy quyền, 3 lần × 60 s ở 20 req/s → docs/GD6/evidence/raw/
+	bash scripts/gd6.sh bench
+gd6-cold:      ## Cold start Knative có / không SVID (8 lần mỗi biến thể)
+	bash scripts/gd6.sh cold
+gd6-report:    ## evidence/D8_perf.csv + biểu đồ p50/p95/p99, cold start, dòng thời gian AT-13
+	bash scripts/gd6.sh report
+gd6-down:      ## Dọn pod/ksvc/namespace benchmark và pod thử GĐ6
+	bash scripts/gd6.sh down
 realm-export:  ## Export realm nt2205 đang chạy → keycloak/realm-nt2205.export.json (đã xóa secret/credential/khóa)
 	bash keycloak/realm.sh export
 test:          ## opa test + opa check + manifest policy + pytest trustkit (image Linux)
