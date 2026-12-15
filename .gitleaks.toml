@@ -12,3 +12,10 @@ regexes = [
   '''authenticated-but-unauthorized''',   # README.md: tên lớp kiểm thử AT-08
   '''gitleaks/trufflehog''',              # docs/GD0/traceability.csv TR-16: tên công cụ quét
 ]
+
+[[allowlists]]
+description = "GPG_KEY trong image python chính thức (Docker Hub): fingerprint khóa CÔNG KHAI của release manager CPython, dùng để kiểm chữ ký tarball khi build image — không phải bí mật (chỉ gặp khi quét env runtime, GĐ6 AT-14)"
+regexTarget = "line"
+regexes = [
+  '''GPG_KEY=[0-9A-F]{40}''',
+]

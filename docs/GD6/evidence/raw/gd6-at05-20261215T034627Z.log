@@ -1,0 +1,12 @@
+# 2026-12-15T03:52:44.258Z AT-05: dừng SPIRE Agent trên wk-01 (nodeAffinity loại wk-01)
+# 2026-12-15T03:53:52.493Z Agent wk-01: 0 pod (sau 68.2 s)
+# 2026-12-15T03:54:42.198Z AT-05: khôi phục Agent wk-01
+# at05-pod {"ts": "2026-12-15T03:53:54.207Z", "event": "identity_start", "attempts": null, "error": null, "port": null, "serial": null, "svid_fetch_ms": null}
+# at05-pod {"ts": "2026-12-15T03:53:54.208Z", "event": "svid_wait", "attempts": 1, "error": "Invalid WorkloadApiClient configuration: SPIFFE socket file \"/spiffe-workload-api/spire-agent.sock\" does not exist.", "port": null, "serial": null, "svid_fetch_ms": null}
+# at05-pod {"ts": "2026-12-15T03:53:56.011Z", "event": "svid_wait", "attempts": 10, "error": "Invalid WorkloadApiClient configuration: SPIFFE socket file \"/spiffe-workload-api/spire-agent.sock\" does not exist.", "port": null, "serial": null, "svid_fetch_ms": null}
+# at05-pod {"ts": "2026-12-15T03:54:14.044Z", "event": "svid_wait", "attempts": 100, "error": "Invalid WorkloadApiClient configuration: SPIFFE socket file \"/spiffe-workload-api/spire-agent.sock\" does not exist.", "port": null, "serial": null, "svid_fetch_ms": null}
+# at05-pod {"ts": "2026-12-15T03:54:34.082Z", "event": "svid_wait", "attempts": 200, "error": "Invalid WorkloadApiClient configuration: SPIFFE socket file \"/spiffe-workload-api/spire-agent.sock\" does not exist.", "port": null, "serial": null, "svid_fetch_ms": null}
+# at05-pod {"ts": "2026-12-15T03:54:45.137Z", "event": "svid_issued", "attempts": 255, "error": null, "port": null, "serial": "a53625c43e6aef263ec5aae036bb8aa4", "svid_fetch_ms": 50928.9}
+# at05-pod {"ts": "2026-12-15T03:54:45.137Z", "event": "identity_ok", "attempts": null, "error": null, "port": null, "serial": "a53625c43e6aef263ec5aae036bb8aa4", "svid_fetch_ms": null}
+# at05-pod {"ts": "2026-12-15T03:54:45.193Z", "event": "listening", "attempts": null, "error": null, "port": 8443, "serial": null, "svid_fetch_ms": null}
+# at05-pod {"ts": "2026-12-15T03:54:45.193Z", "event": "listening", "attempts": null, "error": null, "port": 8080, "serial": null, "svid_fetch_ms": null}

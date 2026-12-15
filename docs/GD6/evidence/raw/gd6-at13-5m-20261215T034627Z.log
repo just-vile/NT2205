@@ -1,0 +1,3 @@
+# 2026-12-15T04:01:03.897Z payment pod payment-svc-00010-deployment-75d6dcc44f-dc69d serial a486f7089de3c26fbecbc544e8ea4556 ttl 3610 s
+# 2026-12-15T04:03:44.317Z thu hồi lúc 04:03:43; entry mất sau 0.4 s; SVID hiện tại hết hạn 2026-12-15T04:08:42.000Z
+# monitor: /home/ubuntu/gd6-state/at13-mtls.jsonl (473 dòng), /home/ubuntu/gd6-state/at13-wlapi.jsonl (473 dòng)

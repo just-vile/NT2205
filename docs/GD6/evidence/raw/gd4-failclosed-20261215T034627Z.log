@@ -1,0 +1,6 @@
+# pods gateway=gateway-79c5d645f7-vzvjg order=order-svc-5b6577f875-qqd6c report=report-svc-b4f45f95d-rcf6k sts=sts-5ffc494b4f-fkxx8 payment=payment-svc-00010-deployment-75d6dcc44f-dc69d user=edge/gd4-user attacker=rogue/gd3-attacker
+# AT-09a: scale OPA về 0
+Warning: v1 Endpoints is deprecated in v1.33+; use discovery.k8s.io/v1 EndpointSlice
+# endpoints OPA: 
+# khôi phục OPA
+# AT-09b: NetworkPolicy chặn ingress tới OPA

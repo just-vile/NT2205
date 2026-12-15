@@ -1,0 +1,82 @@
+﻿kind,config,config_name,run,metric,value,unit,n,avg_ms,p50_ms,p90_ms,p95_ms,p99_ms,max_ms,avg_min,avg_maxrun,p50_min,p50_maxrun,p95_min,p95_maxrun,p99_min,p99_maxrun,delta_p50_vs_p0_ms,delta_p99_vs_p0_ms,rate_rps,duration,http_reqs,op_failed,dropped_iterations,http_req_failed_rate,svid_ms_in_pod,started,k6,client_node,server_node
+latency_mean_of_runs,p0,P0,mean(3),e2e_ms,,,3603,1.3,1.25,1.53,1.7,2.37,3.46,1.29,1.31,1.25,1.25,1.63,1.75,2.09,2.64,0.0,0.0,,,,,,,,,,,
+latency_mean_of_runs,mtls,mTLS,mean(3),e2e_ms,,,3603,1.69,1.63,1.94,2.17,2.81,5.71,1.67,1.71,1.62,1.65,2.13,2.22,2.61,2.99,0.38,0.44,,,,,,,,,,,
+latency_mean_of_runs,mtls_new,mTLS (mỗi request một bắt tay),mean(3),e2e_ms,,,3602,2.68,2.55,3.01,3.53,5.24,7.9,2.67,2.7,2.54,2.56,3.3,3.75,4.99,5.68,1.3,2.87,,,,,,,,,,,
+latency_mean_of_runs,authz,mTLS + JWT + OPA,mean(3),e2e_ms,,,3602,7.1,6.91,7.95,8.73,10.54,21.36,7.06,7.15,6.87,6.95,8.54,8.87,10.42,10.69,5.66,8.17,,,,,,,,,,,
+latency_mean_of_runs,full,đầy đủ + ủy quyền,mean(3),e2e_ms,,,3603,18.35,17.76,20.36,22.31,27.72,77.05,18.25,18.54,17.67,17.92,21.7,22.93,26.72,28.69,16.51,25.35,,,,,,,,,,,
+cold_start_summary,cold_svid,Knative cold start có SVID,n=8,first_request_ms,,,8,5595.4,5865.9,,,,7445.0,3476.9,,,,,,,,,,,,,,,,4482.0,,,,
+cold_start_summary,cold_plain,Knative cold start không SVID,n=8,first_request_ms,,,8,1378.9,1369.0,,,,1422.0,1359.5,,,,,,,,,,,,,,,,,,,,
+cold_start_delta,cold_svid - cold_plain,chênh lệch trung vị,,first_request_ms,,,,4216.5,4496.9,,,,,,,,,,,,,,,,,,,,,,,,,
+lifecycle,AT05-13,Agent chạy lại → pod nhận SVID rồi mới mở cổng (không khởi động lại pod),20261215T034627Z,restore_to_ok_s,3.0,s,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+lifecycle,AT13-03,"Agent ngừng cấp danh tính ngay: không còn JWT-SVID mới cho Vault (aud vault), không còn X.",20261215T034627Z,revocation_to_deny_s,9.0,s,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+lifecycle,AT13-03,"Agent ngừng cấp danh tính ngay: không còn JWT-SVID mới cho Vault (aud vault), không còn X.",20261215T034627Z,entry_removed_s,0.4,s,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+lifecycle,AT13-04,"Revocation-to-deny: SVID đã cấp vẫn dùng được tới notAfter (không CRL/OCSP), sau đó mọi bắ",20261215T034627Z,revocation_to_deny_s,298.2,s,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+lifecycle,AT13-05,Cấp lại entry → Agent đẩy SVID mới → service dùng lại được,20261215T034627Z,restore_to_ok_s,9.6,s,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+lifecycle,AT13-01,"Đổi TTL trên ClusterSPIFFEID: Agent cấp lại SVID mới cho pod đang chạy, service nạp nóng (",20261215T034627Z,apply_s,5.3,s,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+lifecycle,AT13-02,"Xoay vòng trong lúc có lưu lượng: không request mTLS nào lỗi, SSLContext nạp lại, không re",20261215T034627Z,rotation_frac_ttl,0.5033,,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+lifecycle,SD-04,"Server chạy lại → entry được tạo → pod nhận SVID, mở cổng",20261215T034627Z,outage_s,67.0,s,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+lifecycle,SD-06,Đăng nhập Vault phục hồi sau khi Server chạy lại. KeyManager memory sinh khóa JWT mới: Vau,20261215T034627Z,vault_login_gap_s,0.0,s,,,,,,,,,,,,,,,,,,,,,,,,,,,,
+latency,p0,P0,1,e2e_ms,,,1201,1.31,1.25,1.56,1.72,2.64,3.56,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:37:47Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,p0,P0,1,call_ms,,,1201,1.31,1.25,1.56,1.72,2.64,3.56,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:37:47Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,p0,P0,1,http_req_tls_handshaking,,,1201,0,0,0,0,0,0,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:37:47Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,mtls,mTLS,1,e2e_ms,,,1201,1.67,1.62,1.92,2.22,2.83,4.95,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:38:52Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,mtls,mTLS,1,call_ms,,,1201,1.67,1.62,1.92,2.22,2.83,4.95,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:38:52Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,mtls,mTLS,1,http_req_tls_handshaking,,,1201,0.03,0,0,0,1.82,2.4,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:38:52Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,mtls_new,mTLS (mỗi request một bắt tay),1,e2e_ms,,,1201,2.67,2.54,3.03,3.55,5.04,6.72,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:39:57Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,mtls_new,mTLS (mỗi request một bắt tay),1,call_ms,,,1201,2.67,2.54,3.03,3.55,5.04,6.72,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:39:57Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,mtls_new,mTLS (mỗi request một bắt tay),1,http_req_tls_handshaking,,,1201,1.91,1.83,2.19,2.45,3.43,5.85,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:39:57Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,authz,mTLS + JWT + OPA,1,e2e_ms,,,1200,7.15,6.95,8.16,8.87,10.42,14.62,,,,,,,,,,,20,60s,1200,0,0,0,,2026-12-15T02:41:02Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,authz,mTLS + JWT + OPA,1,call_ms,,,1200,7.15,6.95,8.16,8.87,10.42,14.62,,,,,,,,,,,20,60s,1200,0,0,0,,2026-12-15T02:41:02Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,authz,mTLS + JWT + OPA,1,http_req_tls_handshaking,,,1200,0.03,0,0,0,1.91,2.33,,,,,,,,,,,20,60s,1200,0,0,0,,2026-12-15T02:41:02Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,full,đầy đủ + ủy quyền,1,e2e_ms,,,1201,18.27,17.71,20.04,21.7,27.75,68.88,,,,,,,,,,,20,60s,2402,0,0,0,,2026-12-15T02:42:07Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,full,đầy đủ + ủy quyền,1,call_ms,,,1201,6.68,6.46,7.44,8.19,10.07,31.68,,,,,,,,,,,20,60s,2402,0,0,0,,2026-12-15T02:42:07Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,full,đầy đủ + ủy quyền,1,exchange_ms,,,1201,11.59,11.2,12.65,14.19,19.26,37.2,,,,,,,,,,,20,60s,2402,0,0,0,,2026-12-15T02:42:07Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,full,đầy đủ + ủy quyền,1,http_req_tls_handshaking,,,2402,0.03,0,0,0,1.73,2.85,,,,,,,,,,,20,60s,2402,0,0,0,,2026-12-15T02:42:07Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,p0,P0,2,e2e_ms,,,1201,1.3,1.25,1.53,1.75,2.37,3.71,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:43:11Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,p0,P0,2,call_ms,,,1201,1.3,1.25,1.53,1.75,2.37,3.71,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:43:11Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,p0,P0,2,http_req_tls_handshaking,,,1201,0,0,0,0,0,0,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:43:11Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,mtls,mTLS,2,e2e_ms,,,1201,1.68,1.63,1.96,2.14,2.61,4.53,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:44:16Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,mtls,mTLS,2,call_ms,,,1201,1.68,1.63,1.96,2.14,2.61,4.53,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:44:16Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,mtls,mTLS,2,http_req_tls_handshaking,,,1201,0.03,0,0,0,1.82,5.21,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:44:16Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,mtls_new,mTLS (mỗi request một bắt tay),2,e2e_ms,,,1201,2.68,2.56,3.0,3.3,4.99,10.0,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:45:22Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,mtls_new,mTLS (mỗi request một bắt tay),2,call_ms,,,1201,2.68,2.56,3.0,3.3,4.99,10.0,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:45:22Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,mtls_new,mTLS (mỗi request một bắt tay),2,http_req_tls_handshaking,,,1201,1.87,1.79,2.13,2.35,3.05,5.39,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:45:22Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,authz,mTLS + JWT + OPA,2,e2e_ms,,,1201,7.06,6.9,7.67,8.54,10.52,25.16,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:46:27Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,authz,mTLS + JWT + OPA,2,call_ms,,,1201,7.06,6.9,7.67,8.54,10.52,25.16,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:46:27Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,authz,mTLS + JWT + OPA,2,http_req_tls_handshaking,,,1201,0.03,0,0,0,1.84,2.18,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:46:27Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,full,đầy đủ + ủy quyền,2,e2e_ms,,,1201,18.54,17.92,20.73,22.93,28.69,81.52,,,,,,,,,,,20,60s,2402,0,0,0,,2026-12-15T02:47:33Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,full,đầy đủ + ủy quyền,2,call_ms,,,1201,6.9,6.6,8.07,9.05,10.99,30.8,,,,,,,,,,,20,60s,2402,0,0,0,,2026-12-15T02:47:33Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,full,đầy đủ + ủy quyền,2,exchange_ms,,,1201,11.63,11.22,12.59,14.82,19.14,50.72,,,,,,,,,,,20,60s,2402,0,0,0,,2026-12-15T02:47:33Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,full,đầy đủ + ủy quyền,2,http_req_tls_handshaking,,,2402,0.03,0,0,0,1.77,3.17,,,,,,,,,,,20,60s,2402,0,0,0,,2026-12-15T02:47:33Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,p0,P0,3,e2e_ms,,,1201,1.29,1.25,1.5,1.63,2.09,3.1,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:48:36Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,p0,P0,3,call_ms,,,1201,1.29,1.25,1.5,1.63,2.09,3.1,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:48:36Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,p0,P0,3,http_req_tls_handshaking,,,1201,0,0,0,0,0,0,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:48:36Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,mtls,mTLS,3,e2e_ms,,,1201,1.71,1.65,1.96,2.13,2.99,7.64,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:49:41Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,mtls,mTLS,3,call_ms,,,1201,1.71,1.65,1.96,2.13,2.99,7.64,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:49:41Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,mtls,mTLS,3,http_req_tls_handshaking,,,1201,0.03,0,0,0,1.75,4.39,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:49:41Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,mtls_new,mTLS (mỗi request một bắt tay),3,e2e_ms,,,1200,2.7,2.55,3.01,3.75,5.68,6.98,,,,,,,,,,,20,60s,1200,0,0,0,,2026-12-15T02:50:46Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,mtls_new,mTLS (mỗi request một bắt tay),3,call_ms,,,1200,2.7,2.55,3.01,3.75,5.68,6.98,,,,,,,,,,,20,60s,1200,0,0,0,,2026-12-15T02:50:46Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,mtls_new,mTLS (mỗi request một bắt tay),3,http_req_tls_handshaking,,,1200,1.89,1.82,2.21,2.49,3.11,5.58,,,,,,,,,,,20,60s,1200,0,0,0,,2026-12-15T02:50:46Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,authz,mTLS + JWT + OPA,3,e2e_ms,,,1201,7.08,6.87,8.02,8.8,10.69,24.29,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:51:51Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,authz,mTLS + JWT + OPA,3,call_ms,,,1201,7.08,6.87,8.02,8.8,10.69,24.29,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:51:51Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,authz,mTLS + JWT + OPA,3,http_req_tls_handshaking,,,1201,0.03,0,0,0,1.87,2.56,,,,,,,,,,,20,60s,1201,0,0,0,,2026-12-15T02:51:51Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,full,đầy đủ + ủy quyền,3,e2e_ms,,,1201,18.25,17.67,20.32,22.31,26.72,80.74,,,,,,,,,,,20,60s,2402,0,0,0,,2026-12-15T02:52:56Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,full,đầy đủ + ủy quyền,3,call_ms,,,1201,6.67,6.46,7.42,8.12,9.55,28.94,,,,,,,,,,,20,60s,2402,0,0,0,,2026-12-15T02:52:56Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,full,đầy đủ + ủy quyền,3,exchange_ms,,,1201,11.58,11.14,12.83,14.99,19.12,51.8,,,,,,,,,,,20,60s,2402,0,0,0,,2026-12-15T02:52:56Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+latency,full,đầy đủ + ủy quyền,3,http_req_tls_handshaking,,,2402,0.03,0,0,0,1.75,3.56,,,,,,,,,,,20,60s,2402,0,0,0,,2026-12-15T02:52:56Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+cold_start,cold_svid,Knative cold start có SVID,1,first_request_ms,,,1,7444.986121,,,,,7444.986121,,,,,,,,,,,,,,0,,,6124.7,2026-12-15T02:58:27.941Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+cold_start,cold_plain,Knative cold start không SVID,1,first_request_ms,,,1,1361.080228,,,,,1361.080228,,,,,,,,,,,,,,0,,,,2026-12-15T02:58:36.614Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+cold_start,cold_svid,Knative cold start có SVID,2,first_request_ms,,,1,3476.948168,,,,,3476.948168,,,,,,,,,,,,,,0,,,2205.0,2026-12-15T02:59:17.147Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+cold_start,cold_plain,Knative cold start không SVID,2,first_request_ms,,,1,1359.497341,,,,,1359.497341,,,,,,,,,,,,,,0,,,,2026-12-15T02:59:21.934Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+cold_start,cold_svid,Knative cold start có SVID,3,first_request_ms,,,1,5003.652703,,,,,5003.652703,,,,,,,,,,,,,,0,,,3530.7,2026-12-15T03:00:06.874Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+cold_start,cold_plain,Knative cold start không SVID,3,first_request_ms,,,1,1421.997789,,,,,1421.997789,,,,,,,,,,,,,,0,,,,2026-12-15T03:00:13.170Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+cold_start,cold_svid,Knative cold start có SVID,4,first_request_ms,,,1,6304.139817,,,,,6304.139817,,,,,,,,,,,,,,0,,,4890.3,2026-12-15T03:00:56.024Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+cold_start,cold_plain,Knative cold start không SVID,4,first_request_ms,,,1,1368.229899,,,,,1368.229899,,,,,,,,,,,,,,0,,,,2026-12-15T03:01:03.598Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+cold_start,cold_svid,Knative cold start có SVID,5,first_request_ms,,,1,3878.620193,,,,,3878.620193,,,,,,,,,,,,,,0,,,2658.4,2026-12-15T03:01:44.108Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+cold_start,cold_plain,Knative cold start không SVID,5,first_request_ms,,,1,1413.976933,,,,,1413.976933,,,,,,,,,,,,,,0,,,,2026-12-15T03:01:49.230Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+cold_start,cold_svid,Knative cold start có SVID,6,first_request_ms,,,1,5542.500573,,,,,5542.500573,,,,,,,,,,,,,,0,,,4073.7,2026-12-15T03:02:34.024Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+cold_start,cold_plain,Knative cold start không SVID,6,first_request_ms,,,1,1369.745499,,,,,1369.745499,,,,,,,,,,,,,,0,,,,2026-12-15T03:02:40.823Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+cold_start,cold_svid,Knative cold start có SVID,7,first_request_ms,,,1,6189.311754,,,,,6189.311754,,,,,,,,,,,,,,0,,,4901.8,2026-12-15T03:03:23.375Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+cold_start,cold_plain,Knative cold start không SVID,7,first_request_ms,,,1,1360.237972,,,,,1360.237972,,,,,,,,,,,,,,0,,,,2026-12-15T03:03:30.818Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+cold_start,cold_svid,Knative cold start có SVID,8,first_request_ms,,,1,6923.081027,,,,,6923.081027,,,,,,,,,,,,,,0,,,5711.8,2026-12-15T03:04:13.370Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
+cold_start,cold_plain,Knative cold start không SVID,8,first_request_ms,,,1,1376.573703,,,,,1376.573703,,,,,,,,,,,,,,0,,,,2026-12-15T03:04:21.530Z,1.4.2,cp-01 (c7i-flex.large),wk-01 (m7i-flex.large)
