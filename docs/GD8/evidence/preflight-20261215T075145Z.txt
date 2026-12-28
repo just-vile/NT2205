@@ -1,0 +1,19 @@
+
+══ Preflight — điều kiện để chạy demo trực tiếp
+   ✔ 3 node Ready
+   ✔ Vault unsealed
+   ✔ SPIRE Server + 2 Agent chạy
+   ✔ 6 ClusterSPIFFEID (5 service + OIDC)
+   ✔ ClusterSPIFFEID payment-svc không còn TTL diễn tập
+   ✔ order-svc Running
+   ✔ report-svc Running
+   ✔ gateway Running
+   ✔ sts Running
+   ✔ ksvc payment-svc Ready
+   ✔ OPA 1 pod + policy nạp ok
+   ✔ Keycloak Running
+   ✔ PostgreSQL pg-1 Running
+   ✔ Loki + Grafana Running
+   ✔ P0 baseline (3 pod) + rogue/attacker
+   ✔ order-svc trả /svid với id_match=true
+   ✔ pod demo rogue/gd3-attacker và edge/gd4-user sẵn sàng

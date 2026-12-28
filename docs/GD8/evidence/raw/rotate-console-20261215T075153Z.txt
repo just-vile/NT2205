@@ -1,0 +1,28 @@
+# pods gateway=gateway-79c5d645f7-vzvjg order=order-svc-5b6577f875-qqd6c report=report-svc-b4f45f95d-rcf6k sts=sts-5ffc494b4f-fkxx8 payment=payment-svc-00010-deployment-75d6dcc44f-sjp2t
+# pods gateway=gateway-79c5d645f7-vzvjg order=order-svc-5b6577f875-qqd6c report=report-svc-b4f45f95d-rcf6k sts=sts-5ffc494b4f-fkxx8 payment=payment-svc-00010-deployment-75d6dcc44f-sjp2t
+# pods gateway=gateway-79c5d645f7-vzvjg order=order-svc-5b6577f875-qqd6c report=report-svc-b4f45f95d-rcf6k sts=sts-5ffc494b4f-fkxx8 payment=payment-svc-00010-deployment-75d6dcc44f-sjp2t
+G5-T01     200                                                ĐẠT
+G5-T02     200                                                ĐẠT
+ROT-01     200                                                ĐẠT
+ROT-02     201                                                ĐẠT
+ROT-03     200                                                ĐẠT
+ROT-10     0                                                  ĐẠT
+G5-T01     200                                                ĐẠT
+G5-T02     200                                                ĐẠT
+ROT-11     200                                                ĐẠT
+ROT-12     201                                                ĐẠT
+ROT-13     200                                                ĐẠT
+ROT-14     200                                                ĐẠT
+ROT-15     200                                                ĐẠT
+ROT-16     200                                                ĐẠT
+ROT-20     0                                                  ĐẠT
+G5-T01     200                                                ĐẠT
+G5-T02     200                                                ĐẠT
+ROT-21     200                                                ĐẠT
+ROT-22     400   ciphertext or signature version is disallowe ĐẠT
+ROT-23     200                                                ĐẠT
+ROT-24     201                                                ĐẠT
+ROT-25     200                                                ĐẠT
+ROT-26     500   vault_key_version_disallowed                 ĐẠT
+ROT-27     200                                                ĐẠT
+log: /d/MSc/2026-2027_Sem1/Cryptography/project/code/docs/GD8/evidence/raw/rotate-logs-20261215T075758Z.jsonl (203 sự kiện), vault audit: /d/MSc/2026-2027_Sem1/Cryptography/project/code/docs/GD8/evidence/raw/rotate-vault-20261215T075758Z.jsonl (130 dòng)

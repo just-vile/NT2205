@@ -1,0 +1,70 @@
+
+══ Cảnh 1 — Chuỗi tin cậy: Root CA offline → Intermediate trong Vault → CA SPIRE → X.509-SVID (F0, B0–B3)
+   chain order-svc lấy từ Workload API: 3 chứng chỉ (leaf, CA SPIRE, Intermediate Vault). Root KHÔNG đi kèm chain: nằm trong trust bundle
+
+── Root CA offline (khóa P-384 trong SoftHSM2 trên laptop, không có trên cụm)
+   subject=C = VN, O = NT2205 Topic 26, CN = NT2205 Lab Root CA
+   issuer=C = VN, O = NT2205 Topic 26, CN = NT2205 Lab Root CA
+   notBefore=Dec  8 09:03:16 2026 GMT
+   notAfter=Dec  5 09:03:16 2036 GMT
+   NIST CURVE: P-384
+   Public-Key: (384 bit)
+   Signature Algorithm: ecdsa-with-SHA384
+   CA:TRUE
+   Certificate Sign, CRL Sign
+
+── Intermediate trong Vault pki_int (Root ký từ CSR)
+   subject=C = VN, O = NT2205 Topic 26, CN = NT2205 Lab Intermediate CA (Vault PKI)
+   issuer=C = VN, O = NT2205 Topic 26, CN = NT2205 Lab Root CA
+   notBefore=Dec  8 09:41:41 2026 GMT
+   notAfter=Dec  8 09:41:41 2027 GMT
+   NIST CURVE: P-256
+   Public-Key: (256 bit)
+   Signature Algorithm: ecdsa-with-SHA384
+   CA:TRUE, pathlen:1
+   Certificate Sign, CRL Sign
+   Permitted:
+   URI:nt2205.lab
+
+── CA của SPIRE Server (UpstreamAuthority = Vault)
+   subject=C = VN, O = NT2205 Topic 26, CN = SPIRE Server CA nt2205.lab, serialNumber = 125007196178845655160307668177364525537
+   issuer=C = VN, O = NT2205 Topic 26, CN = NT2205 Lab Intermediate CA (Vault PKI)
+   notBefore=Dec 17 07:02:14 2026 GMT
+   notAfter=Dec 18 07:02:44 2026 GMT
+   NIST CURVE: P-256
+   Public-Key: (256 bit)
+   Signature Algorithm: ecdsa-with-SHA256
+   Certificate Sign, CRL Sign
+   CA:TRUE, pathlen:0
+   URI:spiffe://nt2205.lab
+
+── X.509-SVID của order-svc (leaf, sinh trong pod, TTL ngắn)
+   subject=C = US, O = SPIRE
+   issuer=C = VN, O = NT2205 Topic 26, CN = SPIRE Server CA nt2205.lab, serialNumber = 125007196178845655160307668177364525537
+   notBefore=Dec 17 07:03:45 2026 GMT
+   notAfter=Dec 17 08:03:55 2026 GMT
+   NIST CURVE: P-256
+   Public-Key: (256 bit)
+   Signature Algorithm: ecdsa-with-SHA256
+   Digital Signature, Key Encipherment, Key Agreement
+   CA:FALSE
+   URI:spiffe://nt2205.lab/ns/shop/sa/order-svc
+
+── openssl verify: leaf → CA SPIRE → Intermediate Vault → Root offline
+   $ openssl verify -x509_strict -CAfile root-ca.crt -untrusted vault-int.pem -untrusted spire-ca.pem svid.pem
+   /tmp/tmp.g6ebjKYkvN/svid.pem: OK
+
+── Bỏ Intermediate Vault khỏi chain → phải thất bại
+   error 20 at 1 depth lookup: unable to get local issuer certificate
+   error /tmp/tmp.g6ebjKYkvN/svid.pem: verification failed
+
+── Ánh xạ service ↔ bằng chứng runtime: SPIFFE ID gắn với selector của platform (namespace + service account, + image digest với payment-svc), không gắn IP
+   ClusterSPIFFEID payment-svc: spiffe://nt2205.lab/ns/shop/sa/payment-svc
+     selector k8s:ns:shop
+     selector k8s:sa:payment-svc
+     selector k8s:container-image:ghcr.io/just-vile/nt2205-payment-svc@sha256:760015e201acc8f9b002bcaebe819520728fd8d1563364fc1be2504cff6b6ed3
+   entry thực tế của pod order-svc đang chạy (Controller Manager sinh cho từng pod; TTL 0 = mặc định server 1 h):
+   spiffe://nt2205.lab/ns/shop/sa/order-svc  x509_svid_ttl=mặc định (1 h)
+     selector k8s:ns:shop
+     selector k8s:pod-uid:a17822e8-394a-44b9-9275-05b7e71a4bd8
+     selector k8s:sa:order-svc

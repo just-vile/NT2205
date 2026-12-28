@@ -1,0 +1,33 @@
+
+══ Cảnh 8 — Track G/H: khóa và secret gắn với SPIFFE ID (AT-12, AT-14; I3, I6)
+   mẫu: thanh toán p-a2b91f493dda48e8 (t-alpha); số thẻ lưu dạng envelope AES-256-GCM, DEK bọc bằng payments-kek (Vault Transit): wDEK vault:v8:Iv6UZdlQTFs…
+
+── AT-12: report-svc đăng nhập Vault bằng JWT-SVID của chính nó, rồi unwrap DEK của payments
+   mong đợi: login OK (policy report-svc), decrypt → 403 permission denied
+   HTTP 403  lý do=permission denied  ✔ đúng mong đợi
+
+── AT-12: report-svc đăng nhập role payment-svc bằng JWT-SVID của chính nó
+   HTTP 400  lý do=error validating token: invalid subject (sub) claim  ✔ đúng mong đợi
+
+── AT-12: pod rogue tự ký JWT mạo danh sub = payment-svc
+   HTTP 400  lý do=error validating token: error verifying token signature: failed to verify id token signature  ✔ đúng mong đợi
+
+── AT-12: report-svc đọc thẳng bảng payments bằng credential DB động của nó
+   HTTP 403  lý do=42501  ✔ đúng mong đợi
+
+── Đối chứng: report-svc chỉ đọc được view tổng hợp; user DB do Vault cấp động (TTL)
+   user DB = v-report-svc-ycp1lrjm-1797491246  tls=True  lease=900 s  (Vault database/creds/report-svc, chỉ cấp cho JWT-SVID có sub = report-svc; probe thu hồi lease ngay sau đó)
+   SELECT * FROM shop.payments_daily LIMIT 3: 3 dòng tổng hợp, không có số thẻ/wDEK
+
+── AT-14: kiểm kê Secret Kubernetes mà pod của từng service tham chiếu (P0 so với 5 service mới)
+   P0  p0     order-svc    env secret: envFrom←p0-env         volume secret: 0
+   P0  p0     payment-svc  env secret: envFrom←p0-env         volume secret: 0
+   P0  p0     report-svc   env secret: envFrom←p0-env         volume secret: 0
+   mới edge   gateway      env secret: 0                      volume secret: gateway-edge-tls
+   mới security sts          env secret: 0                      volume secret: 0
+   mới shop   order-svc    env secret: 0                      volume secret: 0
+   mới shop   report-svc   env secret: 0                      volume secret: 0
+   mới shop   payment-svc  env secret: 0                      volume secret: 0
+   ngoại lệ gateway-edge-tls: chứng chỉ TLS biên do pki_int cấp cho client NGOÀI mesh (không phải credential gọi service khác)
+   secret của thành phần nền tảng (Keycloak admin/DB, mật khẩu user demo, grafana-admin) nằm ngoài 5 service — rủi ro tồn dư R-11 (docs/GD7/10-evaluation.md)
+   gitleaks repo + lịch sử git + /app trong image: 0 phát hiện (docs/GD6/evidence/secrets-*.txt; chạy lại: make gd5-secrets)

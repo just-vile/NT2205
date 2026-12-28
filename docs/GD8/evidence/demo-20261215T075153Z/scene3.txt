@@ -1,0 +1,24 @@
+
+══ Cảnh 3 — AT-01 (I1): pod lạ cùng subnet gọi thẳng payment-svc — tin theo IP và tin theo danh tính
+
+── P0 (baseline): payment-svc tin dải IP 10.42.0.0/16 + một API key dùng chung cho cả 3 service
+   đơn hàng P0 hợp lệ 5307dfe0-8bac-4d33-833e-35c644e4e043; kẻ tấn công đọc được env/Secret của MỘT pod P0 bất kỳ (ở đây: report-svc) → có key của cả hệ thống
+   $ kubectl -n rogue exec attacker -- wget --header 'x-api-key: …' --post-data '…' http://payment-svc.p0.svc:8080/payments
+   mong đợi: P0: tấn công THÀNH CÔNG (201)
+   HTTP 201 — pod rogue tạo được thanh toán  ✔ đúng mong đợi (P0 yếu)
+   log P0 chỉ có caller_ip: không biết service nào đã gọi
+
+── Kiến trúc mới: cùng pod rogue (cùng subnet, cùng node), không có SVID → gọi listener mTLS của payment-svc
+   $ attack.py tls https://payment-svc-mtls.shop.svc:8443/payments --no-cert
+   mong đợi: bắt tay TLS thất bại, không request nào tới ứng dụng; server ghi no_client_certificate
+   HTTP —  lý do=tls_handshake_failed: RemoteProtocolError: Server disconnected without sending a response.  ✔ đúng mong đợi
+      ↳ log payment-svc authn: decision=deny  reason=no_client_certificate  transport_peer=None
+      ✔ lý do phía server đúng mong đợi (no_client_certificate)
+
+── Thử thêm: chứng chỉ do CA tự dựng ký, mang đúng SPIFFE ID của order-svc
+   mong đợi: chain_untrusted (chain không về bundle nt2205.lab)
+   HTTP —  lý do=tls_handshake_failed: RemoteProtocolError: Server disconnected without sending a response.  ✔ đúng mong đợi
+   client_cert_id=spiffe://nt2205.lab/ns/shop/sa/order-svc  client_cert_issuer=CN=attacker root
+      ↳ log payment-svc authn: decision=deny  reason=chain_untrusted  transport_peer=None
+      ✔ lý do phía server đúng mong đợi (chain_untrusted)
+   quyết định không có trường source IP nào: trust đến từ chain về bundle + SPIFFE ID của peer

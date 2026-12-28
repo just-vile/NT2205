@@ -1,0 +1,56 @@
+
+══ Cảnh 7 — Track F: User → order-svc → payment-svc bằng token exchange RFC 8693 (I7)
+
+── alice đăng nhập Keycloak (OIDC, client shop-cli)
+   access token của alice (Keycloak, ES256)
+     alg                ES256
+     kid                MPcu4JVcjc4raVodc18d3kufd4wgVIcXbtCwd790_bg
+     iss                https://keycloak-keycloakx-http.security.svc:8443/realms/nt2205
+     sub                42118cd3-04a3-414e-a4e5-051045d30b3c
+     preferred_username alice
+     aud                spiffe://nt2205.lab/ns/shop/sa/order-svc
+     azp                shop-cli
+     scope              openid orders:create payments:create
+     tenant             t-alpha
+     typ                Bearer
+     typ_hdr            JWT
+     ttl_s              300
+     jti                onrtro:a56553c3-90ec-ec1b-3837-b6483773ba7b
+
+── order-svc đổi token ở sts: subject_token = token alice, actor_token = JWT-SVID của chính order-svc
+   token ủy quyền do sts cấp (ký ES256 bằng Vault Transit)
+     alg                ES256
+     kid                c3ClDU3LIQpyDKUILPGn8n8vyigu987YGj_5rRS05Mg
+     iss                spiffe://nt2205.lab/ns/security/sa/sts
+     sub                42118cd3-04a3-414e-a4e5-051045d30b3c
+     preferred_username alice
+     aud                spiffe://nt2205.lab/ns/shop/sa/payment-svc
+     scope              payments:create
+     tenant             t-alpha
+     act                {"sub": "spiffe://nt2205.lab/ns/shop/sa/order-svc"}
+     cnf                {"x5t#S256": "nPbYPyf9aP0qoSu5p5h2L3h2A5M1MmcTTrX0xxtJzVk"}
+     typ_hdr            nt2205-delegation+jwt
+     ttl_s              120
+     jti                SMrOE_QXm_T2MdVv9hQiWw
+   sub = alice (subject), act.sub = order-svc (actor), aud chỉ payment-svc, scope hẹp còn payments:create, TTL 120 s, cnf = thumbprint SVID order-svc
+
+── AT-10: order-svc chuyển tiếp NGUYÊN token Keycloak của alice tới payment-svc
+   HTTP 401  lý do=delegation_typ_invalid  ✔ đúng mong đợi
+   client_spiffe_id=spiffe://nt2205.lab/ns/shop/sa/order-svc  server_spiffe_id=spiffe://nt2205.lab/ns/shop/sa/payment-svc  trace_id=bbbecc1dcb2f3bf8d64a4408f145734a
+
+── AT-11: xin scope rộng hơn token gốc (thêm payments:read)
+   HTTP 400  lý do=scope_exceeds_subject  ✔ đúng mong đợi
+   client_spiffe_id=spiffe://nt2205.lab/ns/shop/sa/order-svc  server_spiffe_id=spiffe://nt2205.lab/ns/security/sa/sts  trace_id=fc9440a95bee5f85e78f208c1ce406dc
+
+── AT-11: xin token cho audience khác (report-svc)
+   HTTP 400  lý do=exchange_target_not_allowed  ✔ đúng mong đợi
+   client_spiffe_id=spiffe://nt2205.lab/ns/shop/sa/order-svc  server_spiffe_id=spiffe://nt2205.lab/ns/security/sa/sts  trace_id=163ac1341f1684749c2b24c75d1e3d48
+
+── AT-11: report-svc trình token ủy quyền cấp cho order-svc
+   HTTP 401  lý do=delegation_actor_mismatch  ✔ đúng mong đợi
+   client_spiffe_id=spiffe://nt2205.lab/ns/shop/sa/report-svc  server_spiffe_id=spiffe://nt2205.lab/ns/shop/sa/payment-svc  trace_id=472a93b8d7083c77fb32e5631eb8b976
+
+── Luồng dương đầy đủ: alice → gateway → order-svc → sts → payment-svc (Vault Transit + PostgreSQL)
+   HTTP 201  lý do=—  ✔ đúng mong đợi
+   policy_version=1.0.0  trace_id=64cd22fe67ccebab1b913562409212bd
+   order_id=o-c0917db0a205  (trace_id lưu ở ~/gd8-state/last-trace cho cảnh 10)

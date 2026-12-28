@@ -26,6 +26,10 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SSH_CFG="$ROOT/infra/ssh_config"
+# WSL: mảnh unseal nằm trong thư mục nhà của Windows (C:\Users\<user>\.nt2205), không ở /home/<user>.
+if [[ -z "${NT2205_HOME:-}" && ! -d "$HOME/.nt2205/vault" ]] && grep -qi microsoft /proc/version 2>/dev/null; then
+  for d in /mnt/c/Users/*/.nt2205; do [[ -d $d/vault ]] && { NT2205_HOME="$d"; break; }; done
+fi
 VDIR="${NT2205_HOME:-$HOME/.nt2205}/vault"
 PASSFILE="${NT2205_HOME:-$HOME/.nt2205}/vault-shares.pass"
 EVID="$ROOT/docs/GD1/evidence"
@@ -34,7 +38,8 @@ CERTS="$ROOT/pki/certs"
 
 s() { ssh -F "$SSH_CFG" -o BatchMode=yes -o ConnectTimeout=15 -o ConnectionAttempts=3 cp-01 "$@"; }
 vexec() { s "kubectl -n security exec -i vault-0 -- $(printf '%q ' "$@")"; }
-py() { PYTHONIOENCODING=utf-8 python -c "$@"; }
+PYTHON=$(command -v python || command -v python3)   # Git Bash: python; Linux/WSL: python3
+py() { PYTHONIOENCODING=utf-8 "$PYTHON" -c "$@"; }
 # openssl của Git for Windows là chương trình Windows: đường dẫn trong "file:..." không được MSYS đổi tự động.
 winpath() { if command -v cygpath >/dev/null; then cygpath -m "$1"; else echo "$1"; fi; }
 
@@ -43,8 +48,13 @@ winpath() { if command -v cygpath >/dev/null; then cygpath -m "$1"; else echo "$
 pass_src() {
   if [[ -n "${NT2205_VAULT_PASS:-}" ]]; then echo "env:NT2205_VAULT_PASS"; else echo "file:$(winpath "$PASSFILE")"; fi
 }
-enc() { openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass "$(pass_src)" -out "$1"; }
-dec() { openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass "$(pass_src)" -in "$1"; }
+# File passphrase tạo trên Windows kết thúc bằng CRLF: openssl Windows bỏ \r, openssl Linux/WSL thì không
+# → khi đó đưa passphrase đã bỏ \r qua fd 3 (không qua argv/env).
+crlf_pass() { [[ -z "${NT2205_VAULT_PASS:-}" ]] && ! command -v cygpath >/dev/null && grep -q $'\r' "$PASSFILE" 2>/dev/null; }
+enc() { if crlf_pass; then openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass fd:3 -out "$1" 3< <(tr -d '\r' < "$PASSFILE")
+        else openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -pass "$(pass_src)" -out "$1"; fi; }
+dec() { if crlf_pass; then openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass fd:3 -in "$1" 3< <(tr -d '\r' < "$PASSFILE")
+        else openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass "$(pass_src)" -in "$1"; fi; }
 
 status_json() { vexec vault status -format=json 2>/dev/null || true; }
 # vault status trả JSON phẳng; vault write bọc kết quả trong "data".
