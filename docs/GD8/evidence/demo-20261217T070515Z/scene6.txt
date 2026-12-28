@@ -1,0 +1,24 @@
+
+══ Cảnh 6 — Track E: authentication ≠ authorization (AT-08), PDP ngừng → fail-closed (AT-09; I5)
+
+── AT-08: report-svc xác thực mTLS thành công nhưng gọi POST /payments
+   HTTP 403  lý do=caller_not_permitted  ✔ đúng mong đợi
+   client_spiffe_id=spiffe://nt2205.lab/ns/shop/sa/report-svc  server_spiffe_id=spiffe://nt2205.lab/ns/shop/sa/payment-svc  policy_version=1.0.0  trace_id=5547393ec023bd8270846559f5ecc344
+
+── AT-08: gateway gọi thẳng payment-svc (bỏ qua order-svc)
+   HTTP 403  lý do=caller_not_permitted  ✔ đúng mong đợi
+   client_spiffe_id=spiffe://nt2205.lab/ns/edge/sa/gateway  server_spiffe_id=spiffe://nt2205.lab/ns/shop/sa/payment-svc  policy_version=1.0.0  trace_id=4ceed64e98ba57a3a1571e34c453ae47
+
+── Quyết định của OPA trong log payment-svc (reason + policy_version, theo SPIFFE ID)
+   authz payment-svc: decision=deny  reason=caller_not_permitted  caller=ns/shop/sa/report-svc  action=create  policy_version=1.0.0  pdp_ms=9.87
+   authz payment-svc: decision=deny  reason=caller_not_permitted  caller=ns/edge/sa/gateway  action=create  policy_version=1.0.0  pdp_ms=3.85
+
+── AT-09: scale OPA về 0, luồng đặt hàng hợp lệ của alice
+   OPA: 0 pod
+   mong đợi: 403 pdp_timeout / pdp_unavailable dù token và SVID đều hợp lệ — không mặc định cho phép
+   HTTP 403  lý do=pdp_timeout  ✔ đúng mong đợi
+   trace_id=52af1d748d44d359e3fc344ca412f24b
+
+── Khôi phục OPA → cùng request lại được phép (201)
+   HTTP 201  lý do=—  ✔ đúng mong đợi
+   policy_version=1.0.0  trace_id=b073f991835efd4e588a800168e06237

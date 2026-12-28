@@ -1,0 +1,19 @@
+
+══ Cảnh 2 — Service ≠ Instance ≠ Host: cùng SPIFFE ID dù pod/IP thay đổi (Track A, B; I1, I2, I8)
+
+── Scale order-svc từ 1 lên 3 replica: mỗi pod mới tự xin SVID qua Workload API, không có secret nào trong image
+   $ kubectl -n shop scale deploy/order-svc --replicas=3
+   3 pod Ready sau 5.6 s (Ready ⇒ đã có SVID; pod không mở cổng khi chưa có SVID)
+   POD                                    NODE   POD_IP       SPIFFE_ID                                      SERIAL
+   order-svc-5b6577f875-5q9xm             wk-01  10.42.1.68   spiffe://nt2205.lab/ns/shop/sa/order-svc       59fc736738cd…  hết hạn 2026-12-15T08:52:11.000Z  id_match=True
+   order-svc-5b6577f875-nd95m             wk-01  10.42.1.67   spiffe://nt2205.lab/ns/shop/sa/order-svc       cf35e95db2d4…  hết hạn 2026-12-15T08:52:11.000Z  id_match=True
+   order-svc-5b6577f875-qqd6c             wk-01  10.42.1.2    spiffe://nt2205.lab/ns/shop/sa/order-svc       ea25ca4e45c3…  hết hạn 2026-12-15T08:34:58.000Z  id_match=True
+   Ba instance khác IP, khác serial/khóa riêng, nhưng cùng một danh tính logic: policy (OPA, Vault, allowed_callers) bám SPIFFE ID nên không phải sửa gì
+
+── Trả order-svc về 1 replica
+   xong
+
+── payment-svc (Knative, scale-to-zero): request đầu tiên đánh thức instance mới, SVID cấp trong lúc cold start
+   payment-svc đang có 1 pod (chưa về 0). Chạy 'make gd8-scene N=2 ARGS=cold' để chờ scale-to-zero rồi đo; số đo GĐ6: cold start trung vị 5,87 s có SVID so với 1,37 s không SVID
+   payment-svc-00010-deployment-75d6dcc44f-sjp2t wk-01  10.42.1.65   spiffe://nt2205.lab/ns/shop/sa/payment-svc     1fc22ea542b6…  hết hạn 2026-12-15T08:49:22.000Z  id_match=True
+   svid_issued: attempts=27  svid_fetch_ms=5400.4  proc_to_svid_ms=7102.2

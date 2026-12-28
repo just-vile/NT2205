@@ -1,0 +1,21 @@
+
+══ Cảnh 2 — Service ≠ Instance ≠ Host: cùng SPIFFE ID dù pod/IP thay đổi (Track A, B; I1, I2, I8)
+
+── Scale order-svc từ 1 lên 3 replica: mỗi pod mới tự xin SVID qua Workload API, không có secret nào trong image
+   $ kubectl -n shop scale deploy/order-svc --replicas=3
+   3 pod Ready sau 3.4 s (Ready ⇒ đã có SVID; pod không mở cổng khi chưa có SVID)
+   POD                                    NODE   POD_IP       SPIFFE_ID                                      SERIAL
+   order-svc-5b6577f875-crpht             wk-01  10.42.1.91   spiffe://nt2205.lab/ns/shop/sa/order-svc       fea7a426f7e2…  hết hạn 2026-12-17T08:05:30.000Z  id_match=True
+   order-svc-5b6577f875-n72pk             wk-01  10.42.1.92   spiffe://nt2205.lab/ns/shop/sa/order-svc       2c7d3054c34b…  hết hạn 2026-12-17T08:05:30.000Z  id_match=True
+   order-svc-5b6577f875-qqd6c             wk-01  10.42.1.85   spiffe://nt2205.lab/ns/shop/sa/order-svc       209eb7ca8624…  hết hạn 2026-12-17T08:03:55.000Z  id_match=True
+   Ba instance khác IP, khác serial/khóa riêng, nhưng cùng một danh tính logic: policy (OPA, Vault, allowed_callers) bám SPIFFE ID nên không phải sửa gì
+
+── Trả order-svc về 1 replica
+   xong
+
+── payment-svc (Knative, scale-to-zero): request đầu tiên đánh thức instance mới, SVID cấp trong lúc cold start
+   payment-svc đang 0 pod → gửi một request qua Kourier
+   $ curl -H 'Host: payment-svc.shop.example' http://kourier-internal/svid
+   request đầu tiên (gồm cold start + cấp SVID): 6.305405 s, HTTP 200
+   payment-svc-00010-deployment-75d6dcc44f-fctg2 wk-01  10.42.1.93   spiffe://nt2205.lab/ns/shop/sa/payment-svc     2c5b08a7379f…  hết hạn 2026-12-17T08:05:40.000Z  id_match=True
+   svid_issued: attempts=14  svid_fetch_ms=2696.9  proc_to_svid_ms=4336.9

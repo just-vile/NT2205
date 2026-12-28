@@ -1,0 +1,39 @@
+
+══ Cảnh 9 — Vòng đời credential: xoay vòng + thu hồi danh tính payment-svc (AT-13, I8), xoay KEK
+   Diễn tập TTL 2m (production 1 h): đặt TTL → SVID mới cho pod đang chạy → xoay ở ~½ TTL dưới tải mTLS mỗi 1 s
+   → xóa ClusterSPIFFEID (thu hồi) → đo revocation-to-deny → cấp lại. Khoảng 4 phút; trong lúc chờ: trình bày dashboard Grafana.
+   # 2026-12-17T07:08:03.390Z payment pod payment-svc-00010-deployment-75d6dcc44f-fctg2 serial 2c5b08a7379f17403ef2da2499758d61 ttl 3610 s
+   # 2026-12-17T07:09:12.998Z thu hồi lúc 07:09:12; entry mất sau 0.3 s; SVID hiện tại hết hạn 2026-12-17T07:11:11.000Z
+   # monitor: /home/ubuntu/gd6-state/at13-mtls.jsonl (203 dòng), /home/ubuntu/gd6-state/at13-wlapi.jsonl (204 dòng)
+   ✔ AT13-01  allow ttl_applied                  {"apply_s": "5.2", "ttl_s": "130"}
+      Đổi TTL trên ClusterSPIFFEID: Agent cấp lại SVID mới cho pod đang chạy, service nạp nóng (không restart)
+   ✔ AT13-02  allow rotated_no_failures          {"rotation_frac_ttl": "0.5115"}
+      Xoay vòng trong lúc có lưu lượng: không request mTLS nào lỗi, SSLContext nạp lại, không restart pod
+   ✔ AT13-03  deny  no_identity_issued           {"entry_removed_s": "0.3", "revocation_to_deny_s": "4.7"}
+      Agent ngừng cấp danh tính ngay: không còn JWT-SVID mới cho Vault (aud vault), không còn X.509-SVID mới
+   ✔ AT13-04  deny  cert_expired                 {"revocation_to_deny_s": "118.8", "ttl_s": "120", "svid_not_after_at_revoke": "2026-12-17T07:11:11.000Z", "last_ok_at": "2026-12-17T07:11:10.487Z"}
+      Revocation-to-deny: SVID đã cấp vẫn dùng được tới notAfter (không CRL/OCSP), sau đó mọi bắt tay bị từ chối; mục tiêu ≤ T
+   ✔ AT13-05  allow recovered                    {"restore_to_ok_s": "10.6"}
+      Cấp lại entry → Agent đẩy SVID mới → service dùng lại được
+   → /d/MSc/2026-2027_Sem1/Cryptography/project/code/docs/GD8/evidence/raw/at13-20261217T070515Z.jsonl
+
+── Xoay KEK payments-kek: rotate → thanh toán mới dùng vN+1 → Job rewrap (payment-svc) → retire vN
+   ✔ ROT-01  200                                               Trước xoay: phiên bản KEK
+   ✔ ROT-02  201                                               Thanh toán bọc bằng KEK v8 (trước xoay)
+   ✔ ROT-03  200                                               Trạng thái trước xoay (số bản ghi theo kek_version; sha256(ct) lưu ở ~/gd5-state/pre.tsv)
+   ✔ ROT-10                                                    vault write -f transit/keys/payments-kek/rotate
+   ✔ ROT-11  200                                               Sau vault write -f transit/keys/payments-kek/rotate
+   ✔ ROT-12  201                                               Thanh toán mới bọc bằng KEK v9
+   ✔ ROT-13  200                                               Bản ghi cũ (v8) vẫn đọc được trước rewrap
+   ✔ ROT-14  200                                               Rewrap mọi wDEK cũ lên KEK mới (ciphertext dữ liệu không đổi, DEK không lộ ra ngoài Transit)
+   ✔ ROT-15  200                                               So sánh trước/sau rewrap: sha256(ct) giữ nguyên, wDEK đổi, mọi bản ghi lên v9
+   ✔ ROT-16  200                                               Bản ghi cũ sau rewrap: kek_version 9, rewrapped_at, nội dung không đổi
+   ✔ ROT-20                                                    Retire phiên bản cũ: min_decryption_version = min_encryption_version = latest (sau khi rewrap xong)
+   ✔ ROT-21  200                                               Sau retire: min_decryption_version = latest
+   ✔ ROT-22  400  ciphertext or signature version is disallowe wDEK cũ (bản sao lưu trước rewrap) không còn giải được kể cả bởi payment-svc — v8 đã bị loại
+   ✔ ROT-23  200                                               Bản ghi (đã rewrap) vẫn đọc được
+   ✔ ROT-24  201                                               Thanh toán mới sau retire
+   ✔ ROT-25  200                                               Phục hồi wDEK từ backup trước xoay
+   ✔ ROT-26  500  vault_key_version_disallowed                 Backup trước xoay không giải được sau retire (min_decryption_version)
+   ✔ ROT-27  200                                               Khôi phục wDEK hiện hành → đọc lại được
+   → /d/MSc/2026-2027_Sem1/Cryptography/project/code/docs/GD8/evidence/raw/rotate-20261217T071129Z.jsonl

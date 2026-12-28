@@ -16,7 +16,8 @@ endif
         gd5-platform gd5-deploy gd5-verify gd5-tests gd5-tamper gd5-dbcreds rotate-kek gd5-audit gd5-secrets \
         gd5-dashboard gd5-report gd5-disk \
         gd6-attacks gd6-bench gd6-cold gd6-report gd6-down \
-        gd7 gd7-pqc gd7-d1 gd7-d9 gd7-trace
+        gd7 gd7-pqc gd7-d1 gd7-d9 gd7-trace \
+        gd8-preflight gd8-scene gd8-demo gd8-offline gd8-grafana gd8-clean
 
 help:
 	@grep -E '^[a-z0-9-]+:.*?## ' $(MAKEFILE_LIST) | awk -F':.*?## ' '{printf "  %-14s %s\n", $$1, $$2}'
@@ -165,6 +166,19 @@ gd7-trace:     ## Kiểm ma trận truy vết docs/GD7/traceability.csv với ev
 	bash scripts/gd7.sh trace
 gd7:           ## Toàn bộ GĐ7: pqc + d1 + d9 + trace (không cần bật lab)
 	bash scripts/gd7.sh all
+# ---- GĐ8: kịch bản demo (docs/GD8/demo-script.md)
+gd8-preflight: ## Kiểm tra cụm trước buổi demo (node, Vault unseal, SPIRE, OPA, Keycloak, pod demo) → docs/GD8/evidence/
+	bash scripts/gd8.sh preflight
+gd8-scene:     ## Chạy một cảnh demo: make gd8-scene N=1…11 [ARGS=cold] → docs/GD8/evidence/demo-<TS>/sceneN.txt
+	bash scripts/gd8.sh scene $(N) $(ARGS)
+gd8-demo:      ## Chạy cả 11 cảnh, dừng chờ Enter giữa các cảnh (GD8_NOPAUSE=1 để chạy liền)
+	bash scripts/gd8.sh all
+gd8-offline:   ## Dự phòng không cần cụm: make gd8-offline [N=1…10] (không N = tổng kết cảnh 11)
+	bash scripts/gd8.sh offline $(N)
+gd8-grafana:   ## Đường hầm SSH tới Grafana → http://localhost:3000
+	bash scripts/gd8.sh grafana
+gd8-clean:     ## Dọn pod demo (rogue/gd3-attacker, edge/gd4-user)
+	bash scripts/gd8.sh clean
 realm-export:  ## Export realm nt2205 đang chạy → keycloak/realm-nt2205.export.json (đã xóa secret/credential/khóa)
 	bash keycloak/realm.sh export
 test:          ## opa test + opa check + manifest policy + pytest trustkit (image Linux)

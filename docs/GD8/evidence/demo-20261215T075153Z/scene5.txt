@@ -1,0 +1,33 @@
+
+══ Cảnh 5 — Track D (RFC 9421 + JWT-SVID): danh tính và toàn vẹn đi xuyên proxy (AT-06, AT-07; I4, I10)
+   đường order-svc → gateway → Kourier → payment-svc: TLS bị cắt ở proxy, nên request tự mang chữ ký của workload
+
+── Đối chứng: gateway (bị chiếm) chuyển nguyên request đã ký
+   mong đợi: lớp xác thực chấp nhận chữ ký; PEP sau đó đòi token ủy quyền (GĐ4) → 403 token_required
+   HTTP 403  lý do=token_required  ✔ đúng mong đợi
+   trace_id=518711471e67d94e097ee981fbbe99fc
+
+── AT-06: phát lại đúng request đó (cùng nonce)
+   HTTP 401  lý do=nonce_replay  ✔ đúng mong đợi
+   trace_id=518711471e67d94e097ee981fbbe99fc
+
+── AT-07: sửa body amount 1000 → 999000, giữ Content-Digest đã ký
+   HTTP 401  lý do=content_digest_mismatch  ✔ đúng mong đợi
+   trace_id=3bb49b9f25c37af8d63d5ae358bd13ae
+
+── AT-07: sửa body và tính lại Content-Digest
+   HTTP 401  lý do=signature_invalid  ✔ đúng mong đợi
+   trace_id=ea3f7c10dfae53b0461675abbec3d4af
+
+── AT-07: đổi header X-User alice → mallory
+   HTTP 401  lý do=signature_invalid  ✔ đúng mong đợi
+   trace_id=620a505b76787c7796ba6d092349833f
+
+── AT-06: chỉ dùng JWT-SVID đánh cắp (bearer), bỏ chữ ký proof-of-possession
+   HTTP 401  lý do=signature_missing  ✔ đúng mong đợi
+   trace_id=81a5344ea533153e767d8691564c1586
+
+── AT-06: pod rogue lấy JWT-SVID + chứng chỉ của order-svc từ request bắt được, ký lại bằng khóa của chính nó
+   HTTP 401  lý do=signature_invalid  ✔ đúng mong đợi
+   trace_id=a1a462f2c697e5c26b06e585cdd9788f
+   JWT-SVID một mình là bearer; ở đây nó bị gắn với khóa riêng của X.509-SVID qua chữ ký RFC 9421 (sender-constrained), nên đánh cắp token là chưa đủ

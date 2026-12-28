@@ -1,0 +1,24 @@
+
+══ Cảnh 4 — Track C (mTLS): kiểm đúng SPIFFE ID của bên kia, không chỉ 'chứng chỉ do CA của mình ký'
+
+── AT-04 (I2, I6): report-svc dùng SVID HỢP LỆ của chính nó gọi POST /payments của payment-svc
+   mong đợi: chain hợp lệ nhưng report-svc không thuộc danh sách bên gọi được phép → 403 caller_not_permitted
+   HTTP 403  lý do=caller_not_permitted  ✔ đúng mong đợi
+   client_spiffe_id=spiffe://nt2205.lab/ns/shop/sa/report-svc  server_spiffe_id=spiffe://nt2205.lab/ns/shop/sa/payment-svc  policy_version=1.0.0  trace_id=41a9b3231973af9fd3c3df140accb62b
+
+── Chiều ngược lại: order-svc đòi đúng ID payment-svc, nhưng DNS/Service bị trỏ sang gateway
+   mong đợi: client cắt kết nối TRƯỚC khi gửi request (spiffe_id_not_allowed)
+   HTTP —  lý do=spiffe_id_not_allowed  ✔ đúng mong đợi
+   client_spiffe_id=spiffe://nt2205.lab/ns/shop/sa/order-svc  kiểm tra phía client: deny spiffe_id_not_allowed (peer spiffe://nt2205.lab/ns/edge/sa/gateway)
+
+── AT-03 (I9): pod rogue trình chứng chỉ trust domain khác (spiffe://evil.lab/...) với CA riêng
+   HTTP —  lý do=tls_handshake_failed: RemoteProtocolError: Server disconnected without sending a response.  ✔ đúng mong đợi
+   client_cert_id=spiffe://evil.lab/ns/shop/sa/order-svc  client_cert_issuer=CN=attacker root
+      ↳ log payment-svc authn: decision=deny  reason=chain_untrusted  transport_peer=None
+      ✔ lý do phía server đúng mong đợi (chain_untrusted)
+   không có federation: bundle chỉ gồm Root nt2205.lab → mọi issuer khác bị từ chối (I9 explicit trust)
+
+── Hạ cấp giao thức: client TLS 1.2
+   HTTP —  lý do=tls_handshake_failed: SSLEOFError: [SSL: UNEXPECTED_EOF_WHILE_READING] EOF occurred in violation of protocol (_s  ✔ đúng mong đợi
+      ↳ log payment-svc authn: decision=deny  reason=tls_version_rejected  transport_peer=None
+      ✔ lý do phía server đúng mong đợi (tls_version_rejected)
