@@ -40,7 +40,7 @@ GWIP=$(kubectl -n edge get svc gateway -o jsonpath='{.spec.clusterIP}')
 KOURIER=$(kubectl -n knative-serving get svc kourier-internal -o jsonpath='{.spec.clusterIP}')
 LOKI=$(kubectl -n observability get svc loki -o jsonpath='{.spec.clusterIP}')
 # đánh thức payment-svc (Knative scale-to-zero) — chạy trước các cảnh gọi payment-svc
-wake() { curl -s -m 60 -o /dev/null -w 'payment-svc: HTTP %{http_code} sau %{time_total}s\n' -H 'Host: payment-svc.shop.svc.cluster.local' http://$KOURIER/healthz; }
+wake() { curl -s -m 60 -o /dev/null -w 'payment-svc: HTTP %{http_code} in %{time_total}s\n' -H 'Host: payment-svc.shop.svc.cluster.local' http://$KOURIER/healthz; }
 # giải mã payload JWT (không kiểm chữ ký — chỉ để xem claim)
 jwt() { python3 -c 'import sys,json,base64;p=sys.stdin.read().strip().split(".")[1];print(json.dumps(json.loads(base64.urlsafe_b64decode(p+"="*(-len(p)%4))),indent=1,ensure_ascii=False))'; }
 # token Keycloak (ROPC, client shop-cli) — mật khẩu đọc từ Secret, không in ra

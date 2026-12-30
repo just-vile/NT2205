@@ -1,0 +1,128 @@
+payment-svc: HTTP 200 sau 0.002821s
+
+── Bước 1. Xem dữ liệu lưu thật.
+
+$ Q "SELECT order_id, tenant, kek_version, encode(substr(ct,1,12),'hex') AS ct, left(wdek,24)||'…' AS wdek FROM shop.payments ORDER BY created_at DESC LIMIT 3"
+    order_id    | tenant  | kek_version |            ct            |           wdek            
+----------------+---------+-------------+--------------------------+---------------------------
+ o-82af2ce6e8c6 | t-alpha |          10 | 364a010b4b85665cca8fb0fe | vault:v10:ziX7elJtvhD5/S…
+ o-569915d24c10 | t-alpha |          10 | d39805e6492f058c1d4d2a40 | vault:v10:gW/u0ZTgioi4tq…
+ o-bbd47a6a292c | t-alpha |          10 | 5402a641435f865c4a33e601 | vault:v10:5bHzV3uz+FfDwl…
+(3 rows)
+
+
+── Bước 2. Đối chứng: payment-svc mở được
+
+$ pick
+payment=p-2b981d3b701f672f tenant=t-alpha wdek=vault:v10:ziX7elJtvh…
+
+$ unwrap shop $(PA) payment-svc
+{
+  "nguoi_goi": "spiffe://nt2205.lab/ns/shop/sa/payment-svc",
+  "role": "payment-svc",
+  "login": 200,
+  "policies": [
+    "payment-svc"
+  ],
+  "decrypt": {
+    "status": 200,
+    "plaintext_bytes": 32
+  }
+}
+
+── Bước 3. Cùng yêu cầu đó, người gọi là report-svc
+
+$ unwrap shop $RE report-svc
+{
+  "nguoi_goi": "spiffe://nt2205.lab/ns/shop/sa/report-svc",
+  "role": "report-svc",
+  "login": 200,
+  "policies": [
+    "report-svc"
+  ],
+  "decrypt": {
+    "status": 403,
+    "error": "permission denied"
+  }
+}
+
+── Bước 4. report-svc xin vai trò của payment-svc, rồi pod lạ tự ký JWT
+
+$ unwrap shop $RE payment-svc
+{
+  "nguoi_goi": "spiffe://nt2205.lab/ns/shop/sa/report-svc",
+  "role": "payment-svc",
+  "login": 400,
+  "login_error": "error validating token: invalid subject (sub) claim"
+}
+
+$ unwrap rogue gd3-attacker payment-svc $PAYMENT
+{
+  "nguoi_goi": "forged(sub=spiffe://nt2205.lab/ns/shop/sa/payment-svc)",
+  "role": "payment-svc",
+  "login": 400,
+  "login_error": "error validating token: error verifying token signature: failed to verify id token signature"
+}
+
+── Bước 5. Mật khẩu cơ sở dữ liệu cũng cấp tạm.
+
+$ dbas $RE report-svc "SELECT payment_id, wdek FROM shop.payments LIMIT 1" "SELECT * FROM shop.payments_daily LIMIT 3"
+{
+  "db_user": "v-report-svc-lyzk85jf-1798599016",
+  "lease_s": 900,
+  "tls": true,
+  "results": [
+    {
+      "sql": "SELECT payment_id, wdek FROM shop.payments LIMIT 1",
+      "ok": false,
+      "sqlstate": "42501",
+      "error": "permission denied for table payments"
+    },
+    {
+      "sql": "SELECT * FROM shop.payments_daily LIMIT 3",
+      "ok": true,
+      "rows": [
+        [
+          "t-alpha",
+          "2026-12-14",
+          "65",
+          "1",
+          "10",
+          "10"
+        ],
+        [
+          "t-alpha",
+          "2026-12-15",
+          "20",
+          "1",
+          "10",
+          "10"
+        ],
+        [
+          "t-alpha",
+          "2026-12-17",
+          "11",
+          "1",
+          "10",
+          "10"
+        ]
+      ]
+    }
+  ]
+}
+
+── Bước 6. So secret giữa hai hệ thống
+
+$ secrets_of -n p0
+p0	order-svc-76468f7fdd-n6x2d	env=["p0-env"]	volume=[]
+p0	payment-svc-78945f8d88-485n7	env=["p0-env"]	volume=[]
+p0	report-svc-bb5679f9d-lfx5z	env=["p0-env"]	volume=[]
+
+$ secrets_of -A -l 'app.kubernetes.io/name in (order-svc,report-svc,gateway,sts)'
+edge	gateway-79c5d645f7-vzvjg	env=[]	volume=["gateway-edge-tls"]
+security	sts-5ffc494b4f-fkxx8	env=[]	volume=[]
+shop	order-svc-5b6577f875-qqd6c	env=[]	volume=[]
+shop	report-svc-b4f45f95d-rcf6k	env=[]	volume=[]
+
+$ secrets_of -n shop -l serving.knative.dev/service=payment-svc
+shop	payment-svc-00010-deployment	env=[]	volume=[]

@@ -1,0 +1,185 @@
+payment-svc: HTTP 200 sau 0.003598s
+
+── Bước 1. Tab B: gọi mTLS liên tục (chạy nền, xem cuối bản ghi)
+02:51:13 {"status":200,"server_serial":"5f272038feab","error":""}
+02:51:15 {"status":200,"server_serial":"5f272038feab","error":""}
+02:51:17 
+── Bước 2. Tab A: rút TTL xuống 2 phút
+
+$ svid
+{"serial":"5f272038feab","ttl_s":3610,"not_after":"2026-12-30T03:49:20.000Z"}
+
+$ date +%T; kubectl patch clusterspiffeid payment-svc --type=merge -p '{"spec":{"ttl":"2m"}}'
+02:51:18
+clusterspiffeid.spire.spiffe.io/payment-svc patched
+
+$ while sleep 2; do printf '%s ' $(date +%T); svid; done
+02:51:20 {"serial":"5f272038feab","ttl_s":3610,"not_after":"2026-12-30T03:49:20.000Z"}
+02:51:22 {"serial":"116b5be613b9","ttl_s":130,"not_after":"2026-12-30T02:53:22.000Z"}
+
+── Bước 3. Chờ xoay vòng ở khoảng nửa đời (vòng lặp vẫn chạy)
+02:51:25 {"serial":"116b5be613b9","ttl_s":130,"not_after":"2026-12-30T02:53:22.000Z"}
+02:51:28 {"serial":"116b5be613b9","ttl_s":130,"not_after":"2026-12-30T02:53:22.000Z"}
+02:51:30 {"serial":"116b5be613b9","ttl_s":130,"not_after":"2026-12-30T02:53:22.000Z"}
+02:51:33 {"serial":"116b5be613b9","ttl_s":130,"not_after":"2026-12-30T02:53:22.000Z"}
+02:51:35 {"serial":"116b5be613b9","ttl_s":130,"not_after":"2026-12-30T02:53:22.000Z"}
+02:51:38 {"serial":"116b5be613b9","ttl_s":130,"not_after":"2026-12-30T02:53:22.000Z"}
+02:51:41 {"serial":"116b5be613b9","ttl_s":130,"not_after":"2026-12-30T02:53:22.000Z"}
+02:51:43 {"serial":"116b5be613b9","ttl_s":130,"not_after":"2026-12-30T02:53:22.000Z"}
+02:51:46 {"serial":"116b5be613b9","ttl_s":130,"not_after":"2026-12-30T02:53:22.000Z"}
+02:51:48 {"serial":"116b5be613b9","ttl_s":130,"not_after":"2026-12-30T02:53:22.000Z"}
+02:51:51 {"serial":"116b5be613b9","ttl_s":130,"not_after":"2026-12-30T02:53:22.000Z"}
+02:51:53 {"serial":"116b5be613b9","ttl_s":130,"not_after":"2026-12-30T02:53:22.000Z"}
+02:51:56 {"serial":"116b5be613b9","ttl_s":130,"not_after":"2026-12-30T02:53:22.000Z"}
+02:51:58 {"serial":"116b5be613b9","ttl_s":130,"not_after":"2026-12-30T02:53:22.000Z"}
+02:52:01 {"serial":"116b5be613b9","ttl_s":130,"not_after":"2026-12-30T02:53:22.000Z"}
+02:52:03 {"serial":"116b5be613b9","ttl_s":130,"not_after":"2026-12-30T02:53:22.000Z"}
+02:52:06 {"serial":"116b5be613b9","ttl_s":130,"not_after":"2026-12-30T02:53:22.000Z"}
+02:52:09 {"serial":"116b5be613b9","ttl_s":130,"not_after":"2026-12-30T02:53:22.000Z"}
+02:52:11 {"serial":"116b5be613b9","ttl_s":130,"not_after":"2026-12-30T02:53:22.000Z"}
+02:52:14 {"serial":"2417b7466a22","ttl_s":130,"not_after":"2026-12-30T02:54:13.000Z"}
+
+── Bước 4. Thu hồi
+
+$ svid
+{"serial":"2417b7466a22","ttl_s":130,"not_after":"2026-12-30T02:54:13.000Z"}
+
+$ date +%T; kubectl delete clusterspiffeid payment-svc
+02:52:15
+clusterspiffeid.spire.spiffe.io "payment-svc" deleted
+
+$ entry $PAYMENT
+Found 0 entries
+
+── Bước 5–6. Chờ hết hạn; tab B chuyển từ 200 sang lỗi
+bị từ chối lần đầu lúc 02:54:13, sau 118 s kể từ khi thu hồi
+
+── Bước 7. Khôi phục
+
+$ date +%T; kubectl apply -f ~/gd6/cluster-spiffe-ids.yaml
+02:54:17
+clusterspiffeid.spire.spiffe.io/order-svc unchanged
+clusterspiffeid.spire.spiffe.io/payment-svc created
+clusterspiffeid.spire.spiffe.io/report-svc unchanged
+clusterspiffeid.spire.spiffe.io/sts unchanged
+clusterspiffeid.spire.spiffe.io/gateway unchanged
+
+$ kubectl get clusterspiffeid payment-svc -o jsonpath='{.spec.ttl}'; echo
+
+
+── Tóm tắt thời gian
+TTL mới có hiệu lực sau      5 s
+xoay SVID sau                51 s kể từ SVID 2 phút đầu tiên
+thu hồi → bị từ chối         118 s
+khôi phục → 200              5 s
+lỗi ở tab B từ lúc đổi TTL tới lúc thu hồi: 0 / 31 lần gọi
+
+── Toàn bộ màn hình tab B (watch_mtls)
+02:51:11 {"status":200,"server_serial":"5f272038feab","error":""}
+02:51:13 {"status":200,"server_serial":"5f272038feab","error":""}
+02:51:15 {"status":200,"server_serial":"5f272038feab","error":""}
+02:51:17 {"status":200,"server_serial":"5f272038feab","error":""}
+02:51:18 {"status":200,"server_serial":"5f272038feab","error":""}
+02:51:20 {"status":200,"server_serial":"5f272038feab","error":""}
+02:51:22 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:51:24 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:51:26 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:51:28 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:51:30 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:51:32 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:51:33 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:51:35 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:51:37 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:51:39 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:51:41 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:51:43 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:51:45 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:51:47 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:51:48 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:51:50 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:51:52 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:51:54 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:51:56 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:51:58 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:52:00 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:52:01 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:52:03 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:52:05 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:52:07 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:52:09 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:52:11 {"status":200,"server_serial":"116b5be613b9","error":""}
+02:52:13 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:52:15 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:52:17 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:52:18 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:52:20 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:52:22 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:52:24 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:52:26 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:52:28 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:52:29 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:52:31 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:52:33 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:52:35 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:52:37 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:52:38 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:52:40 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:52:42 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:52:44 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:52:46 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:52:48 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:52:49 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:52:51 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:52:53 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:52:55 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:52:57 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:52:58 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:00 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:02 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:04 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:06 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:08 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:09 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:11 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:13 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:15 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:17 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:18 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:20 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:22 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:24 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:26 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:28 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:30 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:31 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:33 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:35 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:37 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:39 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:40 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:42 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:44 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:46 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:48 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:49 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:51 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:53 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:55 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:57 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:53:58 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:54:00 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:54:02 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:54:04 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:54:06 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:54:08 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:54:09 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:54:11 {"status":200,"server_serial":"2417b7466a22","error":""}
+02:54:13 {"status":null,"server_serial":"","error":"[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate has expired (_ssl."}
+02:54:15 {"status":null,"server_serial":"","error":"[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate has expired (_ssl."}
+02:54:17 {"status":null,"server_serial":"","error":"[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate has expired (_ssl."}
+02:54:19 {"status":null,"server_serial":"","error":"[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate has expired (_ssl."}
+02:54:20 {"status":null,"server_serial":"","error":"[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate has expired (_ssl."}
+02:54:22 {"status":200,"server_serial":"1d1f90320c34","error":""}
+02:54:24 {"status":200,"server_serial":"1d1f90320c34","error":""}
+02:54:26 {"status":200,"server_serial":"1d1f90320c34","error":""}
+02:54:28 
