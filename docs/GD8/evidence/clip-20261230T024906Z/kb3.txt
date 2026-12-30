@@ -1,0 +1,93 @@
+payment-svc: HTTP 200 sau 0.003344s
+
+── Bước 1. Alice đăng nhập
+
+$ TK=$(token alice "openid orders:create payments:create")
+
+$ echo "$TK" | jwt | jq '{preferred_username, aud, scope, tenant, iat, exp}'
+{
+  "preferred_username": "alice",
+  "aud": "spiffe://nt2205.lab/ns/shop/sa/order-svc",
+  "scope": "openid orders:create payments:create",
+  "tenant": "t-alpha",
+  "iat": 1798598993,
+  "exp": 1798599293
+}
+
+── Bước 2. order-svc đổi token
+
+$ DT=$(xchg $PAYMENT payments:create | jq -r ._token)
+
+$ echo "$DT" | hdr
+{"alg":"ES256","typ":"nt2205-delegation+jwt","kid":"c3ClDU3LIQpyDKUILPGn8n8vyigu987YGj_5rRS05Mg"}
+
+$ echo "$DT" | jwt | jq '{iss, preferred_username, act, aud, scope, cnf, iat, exp}'
+{
+  "iss": "spiffe://nt2205.lab/ns/security/sa/sts",
+  "preferred_username": "alice",
+  "act": {
+    "sub": "spiffe://nt2205.lab/ns/shop/sa/order-svc"
+  },
+  "aud": "spiffe://nt2205.lab/ns/shop/sa/payment-svc",
+  "scope": "payments:create",
+  "cnf": {
+    "x5t#S256": "g6HUoWok60i8vjsYPtlk0Y_i8Cu6FckN0G0pTbQnJYU"
+  },
+  "iat": 1798598994,
+  "exp": 1798599114
+}
+
+── Bước 3. Đối chiếu `cnf` với chứng chỉ của order-svc
+
+$ tk shop $OR whoami | jq '{spiffe_id, x5t_s256}'
+{
+  "spiffe_id": "spiffe://nt2205.lab/ns/shop/sa/order-svc",
+  "x5t_s256": "g6HUoWok60i8vjsYPtlk0Y_i8Cu6FckN0G0pTbQnJYU"
+}
+
+── Bước 4. Tấn công: chuyển thẳng token của Alice
+
+$ pay $OR "$TK"
+{"caller":"spiffe://nt2205.lab/ns/shop/sa/order-svc","status":401,"body":{"error":"invalid_token","reason":"delegation_typ_invalid"}}
+
+── Bước 5. Tấn công: xin thêm quyền, rồi xin token cho dịch vụ khác
+
+$ xchg $PAYMENT "payments:create payments:read" | jq -c '{status, body}'
+{"status":400,"body":{"error":"invalid_scope","error_description":"scope_exceeds_subject"}}
+
+$ xchg $REPORT payments:create | jq -c '{status, body}'
+{"status":400,"body":{"error":"invalid_target","error_description":"exchange_target_not_allowed"}}
+
+── Bước 6. Tấn công: report-svc nhặt được token của order-svc.
+
+$ DT=$(xchg $PAYMENT payments:create | jq -r ._token)
+
+$ pay $RE "$DT"
+{"caller":"spiffe://nt2205.lab/ns/shop/sa/report-svc","status":401,"body":{"error":"invalid_token","reason":"delegation_actor_mismatch"}}
+
+── Bước 7. Luồng hợp lệ từ đầu đến cuối
+
+$ TK=$(token alice "openid orders:create payments:create")
+
+$ order
+HTTP 201
+{
+  "order_id": "o-82af2ce6e8c6",
+  "user": "alice",
+  "received_from": "spiffe://nt2205.lab/ns/edge/sa/gateway",
+  "delegation": {
+    "scope": "payments:create",
+    "expires_in": 120
+  },
+  "payment_status": 201,
+  "storage": {
+    "alg": "A256GCM",
+    "aad_version": "v1",
+    "kek_version": 10,
+    "nonce_b64": "itr6g/AcRs4DRoeh",
+    "ct_bytes": 114,
+    "wdek_prefix": "vault:v10",
+    "key_name": "payments-kek"
+  },
+  "db_user": "v-payment-svc-oxmhanlb-1798598960"
+}

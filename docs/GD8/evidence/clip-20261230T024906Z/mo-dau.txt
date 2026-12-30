@@ -1,0 +1,32 @@
+payment-svc: HTTP 200 sau 0.008209s
+
+── Bước 1. Điều kiện để được cấp danh tính
+
+$ kubectl get clusterspiffeid payment-svc -o jsonpath='{.spec}' | jq '{spiffeIDTemplate, workloadSelectorTemplates}'
+{
+  "spiffeIDTemplate": "spiffe://{{ .TrustDomain }}/ns/shop/sa/payment-svc",
+  "workloadSelectorTemplates": [
+    "k8s:ns:shop",
+    "k8s:sa:payment-svc",
+    "k8s:container-image:ghcr.io/just-vile/nt2205-payment-svc@sha256:760015e201acc8f9b002bcaebe819520728fd8d1563364fc1be2504cff6b6ed3"
+  ]
+}
+
+── Bước 2. Xem một SVID thật
+
+$ getchain
+spire-ca.pem
+svid.pem
+vault-int.pem
+
+$ openssl x509 -in svid.pem -noout -issuer -dates -ext subjectAltName
+issuer=C = VN, O = NT2205 Topic 26, CN = SPIRE Server CA nt2205.lab, serialNumber = 122040774504566065589959787393963360507
+notBefore=Dec 30 02:48:05 2026 GMT
+notAfter=Dec 30 03:48:15 2026 GMT
+X509v3 Subject Alternative Name: 
+    URI:spiffe://nt2205.lab/ns/shop/sa/order-svc
+
+── Bước 3. Kiểm chuỗi về Root
+
+$ openssl verify -x509_strict -CAfile $CA -untrusted vault-int.pem -untrusted spire-ca.pem svid.pem
+svid.pem: OK

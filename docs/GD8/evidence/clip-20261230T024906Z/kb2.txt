@@ -1,0 +1,49 @@
+payment-svc: HTTP 200 sau 0.002825s
+
+── Bước 1. Xem một request đã ký.
+
+$ R=$(sign1)
+
+$ jq '{signer, method, path, body}' <<<"$R"
+{
+  "signer": "spiffe://nt2205.lab/ns/shop/sa/order-svc",
+  "method": "POST",
+  "path": "/payments",
+  "body": "{\"order_id\":\"o-demo\",\"amount\":1000,\"currency\":\"VND\"}"
+}
+
+$ jq -r '.headers["signature-input"]' <<<"$R"
+wsig=("@method" "@target-uri" "content-digest" "workload-identity" "workload-certificate" "content-type" "x-user");created=1798598974;keyid="g6HUoWok60i8vjsYPtlk0Y_i8Cu6FckN0G0pTbQnJYU";alg="ecdsa-p256-sha256";expires=1798599034;nonce="lEq64eUzwFpX1958gPg-BQ";tag="nt2205-s2s"
+
+── Bước 2. Gửi bình thường, rồi phát lại y nguyên.
+
+$ R=$(sign1)
+
+$ send <<<"$R"
+{"error":"forbidden","reason":"token_required","policy_version":"1.0.0","rule":"P4"}  HTTP 403
+
+$ send <<<"$R"
+{"error":"unauthenticated","reason":"nonce_replay"}  HTTP 401
+
+── Bước 3. Sửa số tiền từ 1.000 thành 999.000
+
+$ sign1 | jq -c '.body|=sub("1000";"999000")' | send
+{"error":"unauthenticated","reason":"content_digest_mismatch"}  HTTP 401
+
+── Bước 4. Kẻ tấn công khôn hơn, tính lại luôn mã băm
+
+$ sign1 | jq -c '.body|=sub("1000";"999000")' | redigest | send
+{"error":"unauthenticated","reason":"signature_invalid"}  HTTP 401
+
+── Bước 5. Đổi người dùng alice thành mallory
+
+$ sign1 | jq -c '.headers["x-user"]="mallory"' | send
+{"error":"unauthenticated","reason":"signature_invalid"}  HTTP 401
+
+── Bước 6. Trộm token, không có khóa riêng
+
+$ sign1 | jq -c '.headers|=del(.signature,.["signature-input"])' | send
+{"error":"unauthenticated","reason":"signature_missing"}  HTTP 401
+
+$ sign1 | steal
+{"status":401,"reason":"signature_invalid","note":"victim cert+JWT, attacker key"}

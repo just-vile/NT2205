@@ -16,6 +16,7 @@ Sản phẩm của đợt này:
 | **Kịch bản demo**: dòng thời gian, lệnh, điều cần chỉ ra, câu dẫn, dự phòng, câu hỏi hội đồng | [demo-script.md](demo-script.md) | ✅ |
 | **Demo bằng lệnh trực tiếp** (kubectl/openssl/curl/jq/psql/vault, không qua `make gd8-*`), đã chạy thử 17/12/2026 | [demo-manual.md](demo-manual.md) | ✅ |
 | **Hướng dẫn thao tác buổi demo**: cửa sổ cần mở, lệnh ở từng cửa sổ, file cần chiếu, checklist | [huong-dan-demo.md](huong-dan-demo.md) | ✅ |
+| **Hướng dẫn quay clip** 5 kịch bản (cảnh 3, 5, 7, 8, 9), gõ lệnh trực tiếp kèm lời giảng; hàm rút gọn [scripts/gd8/clip.sh](../../scripts/gd8/clip.sh) | [huong-dan-quay-clip.md](huong-dan-quay-clip.md) | ✅ chạy trên cụm thật 30/12/2026, kết quả và giải thích: [ket-qua-clip.md](ket-qua-clip.md) |
 | Script điều khiển trên laptop | [scripts/gd8.sh](../../scripts/gd8.sh) (`make gd8-preflight / gd8-scene N= / gd8-demo / gd8-offline / gd8-grafana / gd8-clean`) | ✅ |
 | Các cảnh chạy trên cp-01 | [scripts/gd8/remote.sh](../../scripts/gd8/remote.sh), định dạng kết quả [scripts/gd8/fmt.py](../../scripts/gd8/fmt.py) | ✅ cảnh 1–8, 10 |
 | Cảnh 9 (thu hồi AT-13 + xoay KEK) | dùng lại [scripts/gd6/remote.sh](../../scripts/gd6/remote.sh) `at13` và [scripts/gd5.sh](../../scripts/gd5.sh) `rotate-kek` | ✅ |
